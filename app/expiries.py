@@ -79,6 +79,9 @@ class ExpiryCalendar:
             return [date.fromisoformat(d) for d in sorted(found)]
 
     # ---- facts for a day -------------------------------------------------
+    def is_trading_session(self, d: date) -> bool:
+        return d.weekday() < 5 and d.isoformat() not in set(self.settings.admin.market_holidays)
+
     def trading_days_between(self, start: date, end: date) -> int:
         """Trading days after `start` up to and including `end` (weekdays minus admin holidays)."""
         holidays = set(self.settings.admin.market_holidays)
@@ -110,7 +113,12 @@ class ExpiryCalendar:
             "calendar_days_to_expiry": (nxt - today).days,
             "trading_days_to_expiry": self.trading_days_between(today, nxt),
             "is_expiry_day": nxt == today,
-            "is_day_before_expiry": (nxt - today).days == 1,
+            # Owner-approved (OQ-10): "day before" is the last exchange trading session before expiry,
+            # not the previous calendar day, so a Friday before a Monday expiry or a session before a
+            # holiday-bridged expiry counts. Previously: (nxt - today).days == 1.
+            "is_day_before_expiry": nxt > today and self.is_trading_session(today)
+                                    and self.trading_days_between(today, nxt) == 1,
+            "day_before_rule": "previous_trading_session",
             "next_monthly_expiry": next_monthly.isoformat() if next_monthly else None,
             "has_weekly_expiries": len(monthly_dates) < len(all_dates),
         }

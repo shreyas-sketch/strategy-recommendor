@@ -393,3 +393,29 @@ def test_excel_pnl_upload(research):
     r = research.import_file(buf.getvalue(), "pnl.xlsx", "strategy_pnl", "nifty_st_adx_i", "t")
     assert r["added"] == 2 and "charges column" in r["basis"]
     assert research.db.one("SELECT charges FROM strategy_days WHERE day = '2026-01-14'")["charges"] == 35
+
+
+# ---- D-2: research fetch uses the IST trading date, not the server's clock -------------------
+def test_fetch_daily_keeps_todays_completed_ist_session(env):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    import pandas as pd
+    from app.research.service import ResearchService
+
+    ist = ZoneInfo("Asia/Kolkata")
+    days = pd.date_range("2026-09-01", "2026-10-16", freq="B", tz=ist)
+
+    class Router:
+        def fetch(self, inst, spec, order):
+            assert spec.end.tzinfo is not None                    # never a naive server time
+            return pd.DataFrame({"open": 100.0, "high": 101.0, "low": 99.0, "close": 100.5,
+                                 "volume": 1.0}, index=days), "fake"
+
+    svc = ResearchService(env.settings, router=Router())
+    # 23:00 IST on Fri 16 Oct = 17:30 UTC the same day; on Sat 02:00 IST it is still Fri in UTC.
+    svc.clock = lambda: datetime(2026, 10, 17, 2, 0, tzinfo=ist)
+    out = svc.fetch_daily(["NIFTY50"])
+    assert out["NIFTY50"]["last_day"] == "2026-10-16"          # Friday's completed session included
+    svc2 = ResearchService(env.settings, router=Router(), root=env.settings.data_dir / "r2")
+    svc2.clock = lambda: datetime(2026, 10, 16, 14, 0, tzinfo=ist)   # session still running
+    assert svc2.fetch_daily(["NIFTY50"])["NIFTY50"]["last_day"] == "2026-10-15"

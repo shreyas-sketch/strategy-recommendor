@@ -15,6 +15,7 @@ import pandas as pd
 import yaml
 
 from ..data.base import FetchSpec, ProviderError
+from ..data.providers import now_ist
 from . import analytics
 from .backtest import regimes_for, walk_forward
 from .db import ResearchDB, now_iso
@@ -62,6 +63,7 @@ class ResearchService:
         self.db = ResearchDB(root or Path(settings.data_dir) / "research")
         self._lock = threading.RLock()
         self._cache: dict = {}
+        self.clock = now_ist             # IST-aware; injectable for tests (fix D-2: was naive server time)
         self._seed_strategies()
 
     # ---- configuration ----------------------------------------------------
@@ -235,7 +237,7 @@ class ResearchService:
         if self.router is None:
             raise ProviderError("No market-data providers configured")
         out = {}
-        end = datetime.now()
+        end = self.clock()               # IST: "completed sessions" means sessions before today in India
         for sym in symbols:
             if sym not in MARKET_SYMBOLS:
                 out[sym] = {"error": "unsupported index"}
