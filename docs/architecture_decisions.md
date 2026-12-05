@@ -59,3 +59,18 @@ behaviour (D-3, D-4) is preserved only in parity mode, so regressions remain mea
 PostgreSQL plus a job queue is adopted only if a measured need appears (multiple workers,
 or a job duration that blocks the event loop despite bounded threads). Until then: one
 replica and one worker.
+
+## ADR-010 — Selector modes and publication gates (accepted)
+Implemented in `app/selector/`. `SELECTOR_MODE` defaults to `off`. `live` is not authorised and
+runs as shadow. Hard eligibility failures and publication gates are kept separate, so shadow
+rankings stay informative while nothing unverified is published. See `docs/selector.md`.
+
+## ADR-011 — Horizon outcomes (accepted, definitions pending OQ-7)
+Weekly and monthly outcomes are sums over 5 and 21 consecutive exchange sessions, in
+non-overlapping windows ending before the target. A window with a missing session is dropped. The
+window lengths are configuration (`SelectorConfig.window_sessions`), so a calendar-week definition
+can replace them once approved.
+
+## ADR-012 — Container user (deferred)
+The image still runs as root. A non-root `USER` can make a root-owned Railway volume unwritable
+and so break production writes. This change waits for a deployment check (OQ-13).

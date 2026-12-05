@@ -71,16 +71,16 @@ JSON. **Status: blocked for any execution-level use; usable for selection hints 
 | nifty_st_adx_i | Nifty St adx i | NIFTY50 | 225,000 | 121 | 8346791 | none |
 | banknifty_1_2_intraday | BankNifty 1.2 intraday | BANKNIFTY | 200,000 | 138 | 8648201 | none |
 | breakout_buy_options_v1_nifty | Breakout Buy Options V1 Nifty | NIFTY50 | 50,000 | 141.5 | 7721997 | none |
-| atm_roll_aggressive_diversified | ATM Roll Aggressive Diversified | SENSEX | 600,000 | 78.7 | 8147425 | `config_strategy_id: atm_roll_aggressive_diversified_kapoor` |
+| atm_roll_aggressive_diversified | ATM Roll Aggressive Diversified | NIFTY50 (owner-confirmed; was SENSEX, corrected by migration R002) | 600,000 | 78.7 | 8147425 | `config_strategy_id: atm_roll_aggressive_diversified_kapoor` |
 
 Notes carried in the file and relevant to verification:
 
 * `index_intraday_basket` is "Tagged Positional / LongVol on Tradetron despite the name".
   Category and holding period are unverified.
 * `breakout_buy_options_v1_nifty`: "Costs take ~47% of gross P&L".
-* `atm_roll_aggressive_diversified`: the notes say "NIFTY 50 and SENSEX", but `underlying` is
-  `SENSEX` only. One Tradetron deployment (8147425) may trade both indices. Whether its P&L
-  can be attributed to one regime is **unresolved** (OQ-3).
+* `atm_roll_aggressive_diversified`: the owner confirmed deployment 8147425 trades **NIFTY 50**
+  (OQ-3). The underlying was corrected, with an audit entry. The version, effective date and P&L
+  attribution remain unverified, so the Engine A link stays `pending`.
 * Margins and costs are historical configured values with stated date windows (May 2025 to
   Oct 2026). They are not live broker margins and not maximum loss.
 
@@ -95,7 +95,7 @@ registry loader excludes them.
 | Engine B id | Engine A id | status | evidence | reviewer | date |
 |---|---|---|---|---|---|
 | atm_roll_aggressive_diversified | atm_roll_aggressive_diversified_kapoor | **pending** (version and SENSEX-vs-both unverified) | `config_strategy_id` in seed file | — | — |
-| all other 4 | — | **unmapped** | none; names do not establish identity | — | — |
+| all other 4 | — | **independent** (owner decision OQ-4) | separate candidates in the unified selector | owner | 2026-12-05 |
 
 No other mapping is to be created by name similarity. For example, `nifty_st_adx_i` is *not*
 assumed to equal `nifty_3_min_st_intraday`.
