@@ -25,6 +25,8 @@ from .expiries import ExpiryCalendar
 from .tradetron import TradetronError, analyse as analyse_tradetron, load_export
 from .research import routes as research_routes
 from .research.service import ResearchService
+from .selector import routes as selector_routes
+from .selector.service import SelectorService
 from .service import BudgetExceeded, QuotaExceeded, RecommendationService, today_ist
 from .store import Store
 
@@ -147,6 +149,8 @@ def create_app(settings: Settings | None = None, service: RecommendationService 
     research = research or ResearchService(settings, router=service.router)
     advisor = jobs.advisor if jobs else DailyAdvisor(service)
     jobs = jobs or DailyJobs(advisor, AISensyClient())
+    selector = SelectorService(settings, research, calendar=service.calendar)
+    jobs.after_prepare.append(selector.run_if_enabled)     # SELECTOR_MODE=shadow only; never publishes
     if start_scheduler is None:
         start_scheduler = os.environ.get("SCHEDULER_ENABLED", "1") != "0"
 
@@ -826,6 +830,7 @@ def create_app(settings: Settings | None = None, service: RecommendationService 
         return {"started": kind}
 
     research_routes.register(app, research, require_admin, require_master)
+    selector_routes.register(app, selector, require_admin, require_master)
 
     # ---- web UI ---------------------------------------------------------
     pages = {"/": "index.html", "/login": "login.html", "/invite": "invite.html", "/admin": "admin.html",

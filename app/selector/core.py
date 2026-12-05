@@ -169,11 +169,13 @@ def decide(x: DecisionInputs) -> dict:
     for c in sorted(x.candidates, key=lambda c: c.key):
         fails, ctx = _check(c, x)
         ev = None
+        if c.evidence_id and not (panel["strategy"] == c.evidence_id).any():
+            fails.append("no_historical_evidence")      # reported whatever else fails; never scored as zero
         if c.evidence_id and "regime_unknown" not in fails and ctx.get("regime"):
             hist = panel[panel["strategy"] == c.evidence_id]
             ev = evidence(outcomes(hist, x.sessions, x.target_day, window), ctx["regime"], cfg, x.horizon, c.key)
             if ev["observations"] == 0:
-                fails.append("no_historical_evidence")
+                fails.append("no_historical_evidence" if window == 1 else "insufficient_history")
             else:
                 if ev["observations"] < min_hist:
                     fails.append("insufficient_history")
