@@ -25,6 +25,8 @@ from .expiries import ExpiryCalendar
 from .tradetron import TradetronError, analyse as analyse_tradetron, load_export
 from .research import routes as research_routes
 from .research.service import ResearchService
+from .regime import routes as regime_routes
+from .regime.service import RegimeService
 from .selector import routes as selector_routes
 from .selector.service import SelectorService
 from .service import BudgetExceeded, QuotaExceeded, RecommendationService, today_ist
@@ -831,6 +833,8 @@ def create_app(settings: Settings | None = None, service: RecommendationService 
 
     research_routes.register(app, research, require_admin, require_master)
     selector_routes.register(app, selector, require_admin, require_master)
+    regime_routes.register(app, RegimeService(settings, research, calendar=service.calendar), current_user,
+                           require_admin)
 
     # ---- web UI ---------------------------------------------------------
     pages = {"/": "index.html", "/login": "login.html", "/invite": "invite.html", "/admin": "admin.html",

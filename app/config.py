@@ -51,6 +51,15 @@ class ModelInfo(BaseModel):
         ) / 1_000_000
 
 
+class MarketEvent(BaseModel):
+    """A scheduled or known market-moving event, entered by an admin from a reliable source.
+    Only `high` impact events enter the regime model; `medium` ones are shown for information."""
+    date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    name: str = Field(min_length=2, max_length=120)
+    impact: Literal["high", "medium"] = "high"
+    source: str = Field(min_length=2, max_length=200)      # where it was confirmed, e.g. "RBI MPC calendar"
+
+
 class AdminSettings(BaseModel):
     active_model: str
     effort: Effort = "medium"
@@ -71,6 +80,12 @@ class AdminSettings(BaseModel):
     aisensy_otp_campaign: str = "hub_login_code_"
     # Index used for the daily pick's market backdrop and for strategies with no fixed underlying.
     portfolio_benchmark: str = "NIFTY50"
+    # ---- market-regime engine (app/regime) ----
+    market_events: list[MarketEvent] = []
+    # Date from which the event list above is complete; earlier sessions count as "event unknown".
+    market_events_since: Annotated[str, Field(pattern=r"^\d{4}-\d{2}-\d{2}$")] | None = None
+    regime_config: dict = {}                      # overrides of RegimeConfig thresholds
+    regime_panel_for_participants: bool = False   # participants see the regime panel only when switched on
 
 
 class Conditions(BaseModel):
@@ -137,6 +152,8 @@ class Settings:
     def _validate_admin(self, s: AdminSettings) -> None:
         if s.active_model not in self.models:
             raise ValueError(f"Unknown model {s.active_model!r}; choose one of {list(self.models)}")
+        from .regime.sessions import RegimeConfig
+        RegimeConfig.from_overrides(s.regime_config)          # raises ValueError on bad thresholds
 
     def update_admin(self, changes: dict) -> AdminSettings:
         with self._lock:
