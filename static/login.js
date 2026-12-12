@@ -18,10 +18,18 @@ $("login-form").addEventListener("submit", async (e) => {
            & fieldError($("password"), $("password").value ? "" : "Enter your password");
   if (!ok) return;
   await busy($("login-btn"), async () => {
+    const identifier = $("identifier").value.trim(), password = $("password").value;
     try {
-      await api("/api/auth/login", { method: "POST", json: { identifier: $("identifier").value.trim(), password: $("password").value } });
+      await api("/api/auth/login", { method: "POST", json: { identifier, password } });
       location.href = "/";
-    } catch (err) { showError($("error"), err); $("password").select(); }
+    } catch (err) {
+      // Administrators sign in on the same form (email or their registered mobile number).
+      if (err.status === 401) {
+        try { await api("/api/admin/auth/login", { method: "POST", json: { email: identifier, password }, noRedirect: true }); location.href = "/"; return; }
+        catch (e2) { if (e2.status === 429) err = e2; }
+      }
+      showError($("error"), err); $("password").select();
+    }
   }, "Signing in…");
 });
 

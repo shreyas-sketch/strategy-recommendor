@@ -55,12 +55,30 @@ async function loadStats() {
     ["Phone verified", s.phone_verified, "info", "v1", pct(s.phone_verified)],
     ["Unverified phone", s.phone_unverified, "warn", "v0", pct(s.phone_unverified)],
   ];
+  const KI = {
+    "": '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+    active: '<path d="M22 11.1V12a10 10 0 1 1-5.9-9.1"/><path d="M22 4L12 14l-3-3"/>',
+    inactive: '<circle cx="12" cy="12" r="10"/><path d="M4.9 4.9l14.2 14.2"/>',
+    pending: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+    v1: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>',
+    v0: '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/>' };
   $("kpis").innerHTML = tiles.map(([k, v, cls, f, d]) => `<button type="button" class="kpi ${cls}" data-filter="${f}">
+      <span class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${KI[f]}</svg></span>
       <div class="k">${esc(k)}</div><div class="v">${Number(v).toLocaleString()}</div><div class="d">${esc(d)}</div></button>`).join("");
-  $("recent-users").innerHTML = `<tr><th>Name</th><th class="hide-sm">Email</th><th>Joined</th><th>Status</th></tr>` +
-    (s.recent_users.length ? s.recent_users.map((u) => `<tr data-open="${u.id}" style="cursor:pointer">
-      <td><b>${esc(userName(u))}</b></td><td class="hide-sm small">${esc(u.email || "—")}</td><td class="small">${fmtDay(u.created)}</td>
-      <td>${statusBadge(u.status)}</td></tr>`).join("") : `<tr><td colspan="4" class="empty">No users yet.</td></tr>`);
+  // One bar per calendar day; a day with no sign-ups is a real zero (it is a count of rows).
+  const byDay = Object.fromEntries((s.registrations_by_day || []).map((r) => [r.day, r.n]));
+  const days = [];
+  for (let i = 29; i >= 0; i--) { const d = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10); days.push({ label: d, value: byDay[d] || 0 }); }
+  const total30 = days.reduce((a, d) => a + d.value, 0);
+  $("reg-chart-note").textContent = `Accounts created per day (UTC), last 30 days · ${total30} in total`;
+  Charts.bars($("reg-chart"), { data: days.map((d) => ({ ...d, tip: new Date(d.label + "T00:00:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }) })),
+    fmt: (v) => Number(v).toLocaleString(undefined, { maximumFractionDigits: 1 }), height: 180,
+    labelFmt: (d) => new Date(d + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" }) });
+  $("recent-users").innerHTML = s.recent_users.length ? s.recent_users.map((u) => `<li data-open="${u.id}" tabindex="0">
+      <span class="avatar">${esc(userName(u).trim().split(/\s+/).slice(0, 2).map((p) => p[0] || "").join("").toUpperCase() || "·")}</span><div class="who"><b>${esc(userName(u))}</b><span class="muted small">${esc(u.email || (u.phone ? "+" + u.phone : "—"))}</span></div>
+      <div class="when"><span class="small muted">${esc(ago(u.created))}</span>${statusBadge(u.status)}</div></li>`).join("")
+    : `<li class="empty">No users yet.</li>`;
+  loadActivity().catch(() => {});
   const r = s.registration;
   const line = (ok, text) => `<div class="spread"><span>${text}</span>${ok}</div>`;
   $("ov-status").innerHTML = [
@@ -80,6 +98,23 @@ $("kpis").addEventListener("click", (e) => {
   $("u-q").value = ""; uState.page = 1; go("users");
 });
 $("recent-users").addEventListener("click", (e) => { const tr = e.target.closest("[data-open]"); if (tr) openUser(Number(tr.dataset.open)); });
+$("recent-users").addEventListener("keydown", (e) => { const tr = e.target.closest("[data-open]"); if (tr && e.key === "Enter") openUser(Number(tr.dataset.open)); });
+
+function ago(iso) {
+  if (!iso) return "—";
+  const t = new Date(iso.length === 10 ? iso + "T00:00:00" : iso).getTime(); if (isNaN(t)) return iso;
+  const m = Math.max(0, Math.round((Date.now() - t) / 60000));
+  if (m < 1) return "just now"; if (m < 60) return `${m} min${m === 1 ? "" : "s"} ago`;
+  const h = Math.round(m / 60); if (h < 24) return `${h} hour${h === 1 ? "" : "s"} ago`;
+  const d = Math.round(h / 24); if (d < 30) return `${d} day${d === 1 ? "" : "s"} ago`;
+  return new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+}
+async function loadActivity() {
+  const { entries } = await api("/api/admin/audit?limit=6");
+  $("ov-activity").innerHTML = entries.length ? entries.map((a) => `<li><span class="dot-i"></span><div><b>${esc(ACTION_LABEL[a.action] || a.action)}</b>
+      ${a.target_user_id ? `<span class="muted small">· user #${esc(a.target_user_id)}</span>` : ""}<div class="muted small">${esc(a.admin_email)} · ${esc(ago(a.ts))}</div></div></li>`).join("")
+    : `<li class="empty">No admin activity yet.</li>`;
+}
 
 // ---- users table -----------------------------------------------------------------
 const uState = { page: 1, pages: 1 };
@@ -234,6 +269,20 @@ async function loadToday(force = false) {
 $("today-refresh").onclick = () => loadToday(true);
 
 // ---- settings ---------------------------------------------------------------------
+async function loadVisibility() {
+  const { settings } = await api("/api/admin/settings");
+  $("vis-regime").checked = !!settings.regime_panel_for_participants;
+  $("vis-perf").checked = !!settings.performance_for_participants;
+}
+$("vis-save").onclick = async (e) => {
+  e.target.disabled = true;
+  try {
+    await api("/api/admin/settings", { method: "PUT", body: JSON.stringify({ regime_panel_for_participants: $("vis-regime").checked,
+                                                                         performance_for_participants: $("vis-perf").checked }) });
+    toast("Member visibility saved.");
+  } catch (err) { toast(err.message, "err"); }
+  finally { e.target.disabled = false; }
+};
 $("reg-save").onclick = async (e) => {
   e.target.disabled = true;
   try {
@@ -251,7 +300,7 @@ document.addEventListener("themesave", (e) => {
 });
 
 Object.assign(loaders, { overview: () => loadStats().catch(showError), users: () => fetchUsers().catch(showError),
-  audit: () => loadAudit().catch(showError), selector: () => loadToday(), settings: () => loadStats().catch(() => {}) });
+  audit: () => loadAudit().catch(showError), selector: () => loadToday(), settings: () => { loadStats().catch(() => {}); loadVisibility().catch(() => {}); } });
 
 // Called by admin.js after every successful refresh (sign-in, settings save).
 let started = false;

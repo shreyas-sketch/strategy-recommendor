@@ -17,7 +17,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Red
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ValidationError
 
-from . import accounts, auth, oauth
+from . import accounts, auth, oauth, viewer
 from .config import IS_PRODUCTION, ROOT, AdminSettings, Horizon, Settings, Strategy
 from .data.base import ProviderError
 from .notify import AISensyClient, DailyJobs, scheduler_loop, send_login_code
@@ -110,7 +110,7 @@ class CodeVerify(BaseModel):
 
 
 class AdminLogin(BaseModel):
-    email: str
+    email: str = ""     # email, or the admin's registered mobile number
     password: str
 
 
@@ -129,8 +129,8 @@ def check_production_config() -> None:
     if not IS_PRODUCTION:
         return
     token = _admin_token()
-    if not token and not os.environ.get("MASTER_ADMIN_EMAIL"):
-        raise RuntimeError("No admin login configured. In Railway Variables set MASTER_ADMIN_EMAIL (+ MASTER_ADMIN_PASSWORD) "
+    if not token and not _env("MASTER_ADMIN_EMAIL", "ADMIN_EMAIL"):
+        raise RuntimeError("No admin login configured. In Railway Variables set MASTER_ADMIN_EMAIL (+ ADMIN_INITIAL_PASSWORD) "
                            "for the master admin account, and/or ADMIN_TOKEN (a random string of 24+ characters).")
     if token and len(token) < 24:
         raise RuntimeError(f"ADMIN_TOKEN is only {len(token)} characters; it must be at least 24. Generate one with: "
@@ -421,9 +421,16 @@ def create_app(settings: Settings | None = None, service: RecommendationService 
         except ValueError as exc:
             raise HTTPException(422, str(exc))
 
+    # ---- app shell (participants and admins) --------------------------------
+    regime_service = RegimeService(settings, research, calendar=service.calendar)
+    current_viewer = viewer.register(
+        app, settings=settings, store=store, service=service, research=research,
+        regime=regime_service, current_user=current_user,
+        admin_principal=admin_principal, shared_today=shared_today)["current_viewer"]
+
     # ---- participant: market tool ---------------------------------------
     @app.get("/api/options")
-    def options(user: dict = Depends(current_user)):
+    def options(v: dict = Depends(current_viewer)):
         # Only offer instruments some strategy actually trades; free-typed symbols only make sense
         # when there are generic strategies (no fixed underlying).
         strategies = list(settings.strategies.values())
@@ -471,6 +478,11 @@ def create_app(settings: Settings | None = None, service: RecommendationService 
         if not admin_limiter.hit(f"ip:{ip}") or not admin_limiter.hit(f"email:{email}"):
             raise HTTPException(429, "Too many attempts. Try again in 15 minutes.")
         row = store.get_admin_by_email(email)
+        if row is None and "@" not in email:
+            try:
+                row = store.get_admin_by_phone(auth.normalize_phone(email))
+            except ValueError:
+                row = None
         ok = auth.verify_password(req.password, row["password_hash"] if row else None)
         if not (ok and row and row["active"]):
             raise HTTPException(401, "Wrong email or password")
@@ -873,8 +885,7 @@ def create_app(settings: Settings | None = None, service: RecommendationService 
 
     research_routes.register(app, research, require_admin, require_master)
     selector_routes.register(app, selector, require_admin, require_master)
-    regime_routes.register(app, RegimeService(settings, research, calendar=service.calendar), current_user,
-                           require_admin)
+    regime_routes.register(app, regime_service, current_user, require_admin)
 
     # ---- web UI ---------------------------------------------------------
     pages = {"/": "index.html", "/login": "login.html", "/register": "register.html", "/forgot": "forgot.html",
@@ -892,30 +903,58 @@ def _page(name: str):
     return handler
 
 
-def bootstrap_master_admin(store: Store) -> None:
-    """Create the master admin from MASTER_ADMIN_EMAIL / MASTER_ADMIN_PASSWORD on first start.
+def _env(*names: str) -> str:
+    for n in names:
+        v = os.environ.get(n, "").strip()
+        if v:
+            return v
+    return ""
 
-    The password is only applied when the master has none yet, or when MASTER_ADMIN_PASSWORD_RESET=1
-    (use that once to recover a forgotten password, then remove it).
+
+def bootstrap_master_admin(store: Store) -> None:
+    """Create the administrator from environment variables on start-up. Nothing is hard-coded.
+
+    MASTER_ADMIN_EMAIL (or ADMIN_EMAIL)              the administrator's email
+    MASTER_ADMIN_PHONE (or ADMIN_PHONE)              optional mobile number; also accepted at sign-in
+    ADMIN_INITIAL_PASSWORD (or MASTER_ADMIN_PASSWORD) the initial password, 12+ characters
+
+    The account is created only when no admin with that email exists, so restarts never create
+    duplicates. If a different master admin already exists it is kept and this one is added as a
+    second master. The password is only applied when the account has none yet, or once with
+    MASTER_ADMIN_PASSWORD_RESET=1 (to recover a forgotten password; remove it afterwards).
     """
-    email = os.environ.get("MASTER_ADMIN_EMAIL", "").strip().lower()
-    password = os.environ.get("MASTER_ADMIN_PASSWORD", "")
-    master = store.master_admin()
+    email = oauth.normalize_email(_env("MASTER_ADMIN_EMAIL", "ADMIN_EMAIL")) if _env("MASTER_ADMIN_EMAIL", "ADMIN_EMAIL") else ""
+    password = _env("ADMIN_INITIAL_PASSWORD", "MASTER_ADMIN_PASSWORD")
+    raw_phone = _env("MASTER_ADMIN_PHONE", "ADMIN_PHONE")
     if password and len(password) < ADMIN_MIN_PASSWORD:
-        raise RuntimeError(f"MASTER_ADMIN_PASSWORD must be at least {ADMIN_MIN_PASSWORD} characters")
-    if master is None:
+        raise RuntimeError(f"ADMIN_INITIAL_PASSWORD must be at least {ADMIN_MIN_PASSWORD} characters")
+    phone = None
+    if raw_phone:
+        try:
+            phone = auth.normalize_phone(raw_phone)
+        except ValueError:
+            raise RuntimeError("MASTER_ADMIN_PHONE is not a valid mobile number")
+    row = store.get_admin_by_email(email) if email else store.master_admin()
+    if row is None:
         if not email:
             return
-        store.create_admin(oauth.normalize_email(email), "master", name="Master admin",
-                           password_hash=auth.hash_password(password) if password else None)
-        log.info("master admin account created")
+        if phone and store.get_admin_by_phone(phone):
+            phone = None   # never let two admins share a sign-in number
+            log.warning("MASTER_ADMIN_PHONE already belongs to another admin; it was not attached")
+        admin_id = store.create_admin(email, "master", name="Administrator",
+                                      password_hash=auth.hash_password(password) if password else None)
+        if phone:
+            store.update_admin(admin_id, phone=phone)
+        log.info("administrator account created from environment variables")
         return
-    if email and email != master["email"]:
-        log.warning("MASTER_ADMIN_EMAIL differs from the existing master admin; the existing account is kept")
-    if password and (not master["password_hash"] or os.environ.get("MASTER_ADMIN_PASSWORD_RESET") == "1"):
-        store.update_admin(master["id"], password_hash=auth.hash_password(password))
-        store.delete_admin_sessions(master["id"])
-        log.info("master admin password set from MASTER_ADMIN_PASSWORD")
+    if phone and not row["phone"]:
+        other = store.get_admin_by_phone(phone)
+        if other is None or other["id"] == row["id"]:
+            store.update_admin(row["id"], phone=phone)
+    if password and (not row["password_hash"] or os.environ.get("MASTER_ADMIN_PASSWORD_RESET") == "1"):
+        store.update_admin(row["id"], password_hash=auth.hash_password(password))
+        store.delete_admin_sessions(row["id"])
+        log.info("administrator password set from ADMIN_INITIAL_PASSWORD")
 
 
 def _peek(cookie: str) -> str:

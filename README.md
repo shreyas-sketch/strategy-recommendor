@@ -37,7 +37,7 @@ pytest                          # 119 tests
    database (participants, admins, usage), admin settings and strategies all live
    there. Without it, everything is wiped on every redeploy. The app finds the volume
    through `RAILWAY_VOLUME_MOUNT_PATH`.
-3. **Variables:** `ANTHROPIC_API_KEY`, `MASTER_ADMIN_EMAIL` + `MASTER_ADMIN_PASSWORD` (and/or
+3. **Variables:** `ANTHROPIC_API_KEY`, `MASTER_ADMIN_EMAIL` + `ADMIN_INITIAL_PASSWORD` (optional `MASTER_ADMIN_PHONE`) (and/or
    `ADMIN_TOKEN`, 24+ random characters), `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET`, `AISENSY_API_KEY`, and
    your data keys (`GROWW_API_KEY` + `GROWW_TOTP_SECRET` for a TOTP key, `TWELVEDATA_API_KEY`).
 4. **Networking → Generate domain.** Invite links use it automatically
@@ -51,9 +51,10 @@ warning if no volume is attached. API docs (`/docs`) are disabled in production.
 
 ## Sign-in
 
-**Admins.** A master admin is created on first start from `MASTER_ADMIN_EMAIL` and
-`MASTER_ADMIN_PASSWORD` (12+ characters).
-* **Signing in:** email + password at `/admin`, or "Sign in with Google" with the same email.
+**Admins.** The administrator is created on first start from `MASTER_ADMIN_EMAIL`,
+`ADMIN_INITIAL_PASSWORD` (12+ characters; `MASTER_ADMIN_PASSWORD` also works) and optionally
+`MASTER_ADMIN_PHONE`. It is never duplicated on restart, and a password changed in the app is kept.
+* **Signing in:** email or registered phone + password at `/admin` or `/login`, or "Sign in with Google" with the same email.
 * **Sub-admins:** added by the master under Admins. They manage participants and
   strategies; only the master changes the AI model, budget, WhatsApp settings and admins.
 * **Admin token:** `ADMIN_TOKEN` still works as a master-level token for scripts or

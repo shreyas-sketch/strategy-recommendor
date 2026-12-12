@@ -162,8 +162,11 @@ class Store:
                 first, _, last = (row["name"] or "").strip().partition(" ")
                 self._conn.execute("UPDATE users SET first_name = ?, last_name = ? WHERE id = ?",
                                    (first, last.strip(), row["id"]))
-        if "theme" not in {r["name"] for r in self._conn.execute("PRAGMA table_info(admins)")}:
+        admin_cols = {r["name"] for r in self._conn.execute("PRAGMA table_info(admins)")}
+        if "theme" not in admin_cols:
             self._conn.execute("ALTER TABLE admins ADD COLUMN theme TEXT NOT NULL DEFAULT 'system'")
+        if "phone" not in admin_cols:
+            self._conn.execute("ALTER TABLE admins ADD COLUMN phone TEXT")
 
     def _migrate_legacy(self) -> None:
         """Bring databases created by earlier versions up to the current users schema."""
@@ -439,6 +442,10 @@ class Store:
         stats = {k: int(v or 0) for k, v in row.items()}
         stats["recent_days"] = recent_days
         stats["recent_users"] = self._all(f"SELECT {self.USER_PUBLIC} FROM users u ORDER BY u.created DESC, u.id DESC LIMIT 6")
+        since = datetime.fromtimestamp(time.time() - 29 * 86400, timezone.utc).date().isoformat()
+        stats["registrations_by_day"] = self._all(
+            "SELECT substr(created, 1, 10) AS day, COUNT(*) AS n FROM users WHERE substr(created, 1, 10) >= ?"
+            " GROUP BY day ORDER BY day", (since,))
         return stats
 
     def search_users(self, q: str = "", status: str = "", verified: str = "", page: int = 1,
@@ -515,12 +522,15 @@ class Store:
     def master_admin(self) -> dict | None:
         return self._one("SELECT * FROM admins WHERE role = 'master' ORDER BY id LIMIT 1")
 
+    def get_admin_by_phone(self, phone: str) -> dict | None:
+        return self._one("SELECT * FROM admins WHERE phone = ? ORDER BY id LIMIT 1", (phone,))
+
     def list_admins(self) -> list[dict]:
         return self._all("SELECT id, email, name, role, active, created, last_login,"
                          " password_hash IS NOT NULL AS has_password FROM admins ORDER BY role DESC, email")
 
     def update_admin(self, admin_id: int, **fields) -> None:
-        cols = {k: v for k, v in fields.items() if k in {"name", "password_hash", "active", "last_login", "role", "theme"}}
+        cols = {k: v for k, v in fields.items() if k in {"name", "password_hash", "active", "last_login", "role", "theme", "phone"}}
         if cols:
             sets = ", ".join(f"{k} = ?" for k in cols)
             self._write(f"UPDATE admins SET {sets} WHERE id = ?", (*cols.values(), admin_id))
