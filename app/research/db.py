@@ -103,6 +103,9 @@ class ResearchDB:
         self.conn.execute("PRAGMA journal_mode = WAL")
         self.conn.executescript(SCHEMA)
         self.conn.commit()
+        from ..migrations import run
+        from .migrations import MIGRATIONS
+        self.migration_report = run(self.conn, MIGRATIONS, self.path)
 
     # ---- helpers ----------------------------------------------------------
     def all(self, sql: str, args=()) -> list[dict]:

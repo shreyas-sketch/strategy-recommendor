@@ -189,3 +189,42 @@ def test_evening_run_is_for_next_session(env, web, monkeypatch):
     assert out["snapshot"]["for_trading_day"] == {"date": "2026-10-23", "weekday": "Friday"}
     assert [e["strategy_id"] for e in out["recommendation"]["excluded"]] == ["atm_roll_aggressive_diversified_kapoor"]
     assert "2026-10-27" in out["recommendation"]["excluded"][0]["reasons"][0]       # next NIFTY expiry
+
+
+# ---- OQ-10: day-before-expiry is the previous trading session --------------------------------
+def test_day_before_is_previous_trading_session_across_weekend(env):
+    cal = ExpiryCalendar(env.settings, groww=FakeGroww(), clock=clock("2026-10-16"))
+    CALENDAR["MONX"] = ["2026-10-19"]          # a Monday expiry
+    try:
+        env.settings.instruments.append({"key": "MONX", "label": "Mon idx", "fno": {"exchange": "NSE", "underlying": "MONX"}})
+        fri = cal.info("MONX", date(2026, 10, 16))
+        assert fri["is_day_before_expiry"] and fri["calendar_days_to_expiry"] == 3
+        assert fri["day_before_rule"] == "previous_trading_session"
+        thu = cal.info("MONX", date(2026, 10, 15))
+        assert not thu["is_day_before_expiry"]
+        sun = cal.info("MONX", date(2026, 10, 18))      # not a session -> never "day before"
+        assert not sun["is_day_before_expiry"]
+    finally:
+        env.settings.instruments.pop()
+        CALENDAR.pop("MONX")
+
+
+def test_day_before_skips_holiday(env):
+    cal = ExpiryCalendar(env.settings, groww=FakeGroww(), clock=clock("2026-10-16"))
+    # NIFTY expiry Tue 2026-10-20; Monday 19th a holiday -> Friday 16th is the session before expiry
+    env.settings.update_admin({"market_holidays": ["2026-10-19"]})
+    assert cal.info("NIFTY50", date(2026, 10, 16))["is_day_before_expiry"]
+    env.settings.update_admin({"market_holidays": []})
+    assert not cal.info("NIFTY50", date(2026, 10, 16))["is_day_before_expiry"]
+    assert cal.info("NIFTY50", date(2026, 10, 19))["is_day_before_expiry"]
+
+
+def test_atm_roll_schedule_on_friday_before_monday_expiry(env, monkeypatch):
+    import yaml
+    from app.config import Strategy
+    root = Path(__file__).parent.parent / "config" / "strategies"
+    s = Strategy(**yaml.safe_load((root / "atm_roll_aggressive_diversified_kapoor.yaml").read_text()))
+    cal = ExpiryCalendar(env.settings, groww=FakeGroww(), clock=clock("2026-10-16"))
+    assert schedule_check(s, cal, date(2026, 10, 16)) is not None          # Fri, NIFTY expiry Tue 20th
+    env.settings.update_admin({"market_holidays": ["2026-10-19"]})        # Mon holiday -> Fri is day before
+    assert schedule_check(s, cal, date(2026, 10, 16)) is None

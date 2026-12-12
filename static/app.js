@@ -22,7 +22,14 @@ async function loadMe() {
   return me;
 }
 
+async function loadRegime() {
+  // Shown only when the admin has switched the market-regime panel on (the API answers 404 otherwise).
+  try { $("regime-panel").innerHTML = regimeHTML(await api("/api/regime/today")); }
+  catch { $("regime-panel").innerHTML = ""; }
+}
+
 async function loadToday() {
+  loadRegime();
   $("today-loading").classList.remove("hidden");
   $("today-result").innerHTML = "";
   try {

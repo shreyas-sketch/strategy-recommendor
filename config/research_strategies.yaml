@@ -41,9 +41,10 @@
 
 - id: atm_roll_aggressive_diversified
   name: ATM Roll Aggressive Diversified
-  underlying: SENSEX
+  underlying: NIFTY50           # owner-confirmed 2026-12-05 (OQ-3); was SENSEX. Existing DBs: migration R002
   margin: 600000
   cost_per_active_day: 78.7     # Rs 20,693 over 263 active days (17 Jul 2025 – 20 Oct 2026)
   tradetron_id: "8147425"
   config_strategy_id: atm_roll_aggressive_diversified_kapoor
-  notes: Short ATM straddles on NIFTY 50 and SENSEX, expiry day and the day before only.
+  notes: Deployment 8147425 trades NIFTY 50 (owner-confirmed). Short ATM straddles, expiry day and the
+    trading session before only. Version, effective date and P&L attribution still unverified.

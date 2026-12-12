@@ -24,6 +24,7 @@
   <div id="panel" class="hidden">
     <nav class="tabs" id="tabs">
       <button data-tab="dashboard" class="on">Dashboard</button>
+      <button data-tab="regime">Market regime</button>
       <button data-tab="recommendation">Daily recommendation</button>
       <button data-tab="performance">Strategy performance</button>
       <button data-tab="validation">History &amp; validation</button>
@@ -45,6 +46,35 @@
       </div>
       <p class="muted small">Everything on these pages is calculated on this server from your uploaded data; no AI service is called.
         Estimates describe past results in similar conditions and are not guarantees.</p>
+    </section>
+
+    <!-- Market regime -->
+    <section data-pane="regime" class="hidden">
+      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px">
+        <div class="row" style="align-items:center"><label for="rg-symbol" style="margin:0">Index</label>
+          <select id="rg-symbol"><option>NIFTY50</option><option>BANKNIFTY</option><option>SENSEX</option></select></div>
+        <button id="rg-refresh">Refresh</button>
+      </div>
+      <div id="rg-body"></div>
+      <div class="card">
+        <h2>Walk-forward validation</h2>
+        <p class="small muted" style="margin-top:0">Re-runs the model at every past session using only earlier data and scores it against what happened.</p>
+        <div class="row" style="align-items:center"><button class="primary" id="rg-bt">Run backtest</button>
+          <label class="switch-row" style="margin:0"><input type="checkbox" id="rg-sens"> include threshold sensitivity (slower)</label></div>
+        <div id="rg-bt-body" style="margin-top:12px"></div>
+      </div>
+      <div class="card master-only">
+        <h2>Event calendar and participant visibility</h2>
+        <p class="small muted" style="margin-top:0">One event per line: <code>YYYY-MM-DD | high or medium | name | source</code>.
+          Enter only events confirmed from a reliable source. Only high-impact events affect the model.</p>
+        <textarea id="rg-events" class="rg-events" spellcheck="false"></textarea>
+        <div class="row" style="align-items:end;margin-top:8px">
+          <div><label for="rg-since">List complete since</label><input id="rg-since" type="date"></div>
+          <label class="switch-row" style="margin:0"><input type="checkbox" id="rg-participants"> show the regime panel to participants</label>
+          <button class="primary" id="rg-save">Save</button>
+        </div>
+        <p class="small" id="rg-save-msg"></p>
+      </div>
     </section>
 
     <!-- Recommendation -->
@@ -186,6 +216,7 @@
     </section>
   </div>
 </main>
+<script src="/static/regime.js"></script>
 <script src="/static/research.js"></script>
 </body>
 </html>

@@ -93,6 +93,7 @@ class DailyJobs:
         self.store = advisor.store
         self.settings = advisor.settings
         self.aisensy = aisensy or AISensyClient()
+        self.after_prepare: list = []     # callables run after a successful prepare (e.g. shadow selector)
 
     # ---- schedule ---------------------------------------------------------
     def is_notify_day(self, now: datetime) -> bool:
@@ -130,6 +131,9 @@ class DailyJobs:
         day = today_ist()
         try:
             summary = self.prepare() if kind == "prepare" else self.send_all()
+            if kind == "prepare":
+                for hook in self.after_prepare:
+                    hook()            # shadow selector; its own failures are caught inside
         except Exception:
             log.exception("daily job %s failed", kind)
             self.store.release_job(kind, day)   # allow a retry on the next tick

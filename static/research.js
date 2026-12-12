@@ -340,6 +340,50 @@ $("s-save").onclick = async (e) => {
   } catch (err) { showError(err); } finally { e.target.disabled = false; }
 };
 
+// ---- market regime ---------------------------------------------------------------------------
+async function adminApi(path, opts = {}) {     // routes outside /api/admin/research
+  const h = headers(opts.json !== undefined ? { "Content-Type": "application/json" } : {});
+  const res = await fetch(path, { ...opts, headers: h, credentials: "same-origin",
+    body: opts.json !== undefined ? JSON.stringify(opts.json) : undefined });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) { const d = body.detail; throw new Error(Array.isArray(d) ? d.map((x) => x.msg).join("; ") : d || res.statusText); }
+  return body;
+}
+loaders.regime = async () => {
+  $("rg-body").innerHTML = `<div class="card muted">Analysing…</div>`;
+  const p = await adminApi(`/api/admin/regime/today?symbol=${encodeURIComponent($("rg-symbol").value)}`);
+  $("rg-body").innerHTML = regimeHTML(p, { admin: true });
+  const s = (await adminApi("/api/admin/settings")).settings;
+  $("rg-events").value = (s.market_events || []).map((e) => [e.date, e.impact, e.name, e.source].join(" | ")).join("\n");
+  $("rg-since").value = s.market_events_since || "";
+  $("rg-participants").checked = !!s.regime_panel_for_participants;
+};
+$("rg-symbol").onchange = () => load("regime");
+$("rg-refresh").onclick = () => load("regime");
+$("rg-bt").onclick = async (e) => {
+  e.target.disabled = true; clearError();
+  $("rg-bt-body").innerHTML = `<p class="muted">Running…</p>`;
+  try {
+    const b = await adminApi("/api/admin/regime/backtest", { method: "POST", json: { symbol: $("rg-symbol").value, sensitivity: $("rg-sens").checked } });
+    $("rg-bt-body").innerHTML = backtestHTML(b);
+    load("regime");
+  } catch (err) { $("rg-bt-body").innerHTML = ""; showError(err); } finally { e.target.disabled = false; }
+};
+$("rg-save").onclick = async (e) => {
+  e.target.disabled = true; clearError(); $("rg-save-msg").textContent = "";
+  try {
+    const events = $("rg-events").value.split("\n").map((l) => l.trim()).filter(Boolean).map((l, i) => {
+      const [date, impact, name, source] = l.split("|").map((x) => (x || "").trim());
+      if (!date || !impact || !name || !source) throw new Error(`Line ${i + 1}: expected date | impact | name | source`);
+      return { date, impact: impact.toLowerCase(), name, source };
+    });
+    await adminApi("/api/admin/settings", { method: "PUT", json: { market_events: events,
+      market_events_since: $("rg-since").value || null, regime_panel_for_participants: $("rg-participants").checked } });
+    $("rg-save-msg").textContent = "Saved.";
+    load("regime");
+  } catch (err) { showError(err); } finally { e.target.disabled = false; }
+};
+
 // ---- start ------------------------------------------------------------------------------------
 (async () => {
   try {
