@@ -86,6 +86,7 @@ class AdminSettings(BaseModel):
     market_events_since: Annotated[str, Field(pattern=r"^\d{4}-\d{2}-\d{2}$")] | None = None
     regime_config: dict = {}                      # overrides of RegimeConfig thresholds
     regime_panel_for_participants: bool = False   # participants see the regime panel only when switched on
+    performance_for_participants: bool = False    # participants see historical strategy P&L only when switched on
     # ---- self-registration (app/accounts.py) ----
     registration_open: bool = True                # anyone can sign up with a WhatsApp-verified number
     registration_requires_approval: bool = False  # new sign-ups wait as "pending" until an admin activates them
