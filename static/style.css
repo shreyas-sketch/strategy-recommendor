@@ -134,3 +134,14 @@ tr.hl td { background: var(--accent-soft); }
   .s2 { stroke: #4cc57f; background: #4cc57f; } .s3 { stroke: #c77de0; background: #c77de0; }
   .s4 { stroke: #ff7676; background: #ff7676; } .s5 { stroke: #4fd1cc; background: #4fd1cc; }
 }
+
+/* market-regime panel */
+.rg { border-left: 4px solid var(--muted); }
+.rg.trend { border-left-color: var(--accent); }
+.rg.range { border-left-color: var(--good); }
+.rg.unsure { border-left-color: var(--warn); }
+.rg .name { font-size: 22px; font-weight: 700; margin: 4px 0 8px; }
+.rg-bar { height: 8px; border-radius: 4px; background: var(--good-soft); overflow: hidden; margin: 4px 0; }
+.rg-bar i { display: block; height: 100%; background: var(--accent); }
+.rg-events { width: 100%; min-height: 90px; font: inherit; font-size: 13px; color: var(--text); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 8px; padding: 8px; box-sizing: border-box; }

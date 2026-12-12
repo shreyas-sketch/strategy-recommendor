@@ -214,9 +214,13 @@ def reason_text(pred: dict, pat: str) -> str:
     parts = [f"Base rate: {pred['base_rate']:.0%} of the last {pred['history_sessions']} sessions trended."]
     for f in pred["factors"]:
         if f.get("applied"):
-            label = PATTERN_TEXT.get(f["value"], f["value"]) if f["factor"] == "pattern" else \
-                f"{f['label'].lower()} = {f['value']}"
-            parts.append(f"After {label}, {f['trending_rate']:.0%} of {f['cases']} past sessions trended "
+            v = f["value"]
+            lead = {"pattern": f"After {PATTERN_TEXT.get(v, v)}",
+                    "weekday": f"On {str(v).title()}s",
+                    "expiry": "On expiry sessions" if v else "On non-expiry sessions",
+                    "event": "On high-impact event sessions" if v else "On sessions without a high-impact event",
+                    "prev_range": f"After a {v}-range session (range vs ATR)"}[f["factor"]]
+            parts.append(f"{lead}, {f['trending_rate']:.0%} of {f['cases']} past sessions trended "
                          f"({f['effect_pct_points']:+.1f} pts after shrinkage).")
         elif f.get("note") and f["value"] is not None:
             parts.append(f"{f['label']} ({f['value']}): {f['note']}.")
