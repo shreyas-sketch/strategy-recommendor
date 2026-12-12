@@ -111,9 +111,11 @@ def register(app, *, settings, store, service, research, regime, current_user, a
         if not can_see_performance(v):
             raise HTTPException(404, "Strategy performance is not enabled for participants")
         rep = _performance(start, end)
+        links = {r["id"]: r.get("config_strategy_id") or None for r in research.strategies_view()}
         out = []
         for s in rep.get("strategies", []):
             item = {k: s.get(k) for k in ("id", "name", "underlying", "margin", "first_day", "last_day", "stats")}
+            item["config_strategy_id"] = links.get(s["id"])   # links imported P&L to a selector strategy
             item["equity"] = _thin(s.get("equity") or [], 120)
             item["by_regime"] = s.get("by_regime") or []
             out.append(item)

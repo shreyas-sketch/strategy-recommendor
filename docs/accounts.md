@@ -10,7 +10,19 @@
 
 The role comes from which table an account is in. No endpoint writes a role, so a user cannot promote themselves. Every `/api/admin/*` route checks the admin session on the server; hiding menu items in the browser is only cosmetic. Users and admins use separate cookies (`sr_session` and `sr_admin`).
 
-The first master admin comes from environment variables at start-up: `MASTER_ADMIN_EMAIL` and `MASTER_ADMIN_PASSWORD` (12+ characters). These are never stored in the repository or the frontend. After that, the master adds sub-admins from **Admins**.
+The administrator comes from environment variables at start-up. Nothing about it is in the repository or the frontend:
+
+| Variable | Meaning |
+|---|---|
+| `MASTER_ADMIN_EMAIL` (or `ADMIN_EMAIL`) | The administrator's email. |
+| `MASTER_ADMIN_PHONE` (or `ADMIN_PHONE`) | Optional mobile number. The admin can sign in with it instead of the email. |
+| `ADMIN_INITIAL_PASSWORD` (or `MASTER_ADMIN_PASSWORD`) | Initial password, 12+ characters. Stored only as a scrypt hash. |
+
+- **No duplicates.** The account is created only when no admin with that email exists, so restarts never create a second one. If a different master admin already exists, it is kept and this email is added as another master.
+- **Password applied once.** The initial password is applied only when the account has no password yet. A password changed in the app is never overwritten on restart. To recover a forgotten one, set `MASTER_ADMIN_PASSWORD_RESET=1` for one deploy, then remove it.
+- **Sub-admins.** After start-up, the master adds them from **Admins**.
+
+Admins can also sign in on the main `/login` page. If the user sign-in fails, the page tries the admin sign-in with the same email or phone and password. Admins then use the same app shell as members, with an **Admin Console** link that members never see. The admin rights still come only from the server-side admin session.
 
 ## Self-registration
 
@@ -128,3 +140,22 @@ These changes are applied automatically by `Store._migrate_accounts()`. It is ad
 **New tables**
 - `phone_otps`: pending codes and verification tickets;
 - `admin_audit`: the audit log.
+
+
+## The app shell (`/`)
+
+The sidebar has Home, Strategy Selector, Market Analysis, Strategy Performance, User Panel, Admin Console (admins only), Settings and Logout, plus a Dark Mode switch. The dark theme is the default until someone picks one; the choice is then saved to the account.
+
+Every figure comes from the backend:
+
+| Endpoint | Source |
+|---|---|
+| `GET /api/app/me` | The signed-in member or admin, and what they may see. |
+| `GET /api/app/today` | The shared daily strategy pick, the same one the selector produces. |
+| `GET /api/app/regime` | The regime engine: trending vs consolidating, previous two sessions, expiry and events. |
+| `GET /api/app/performance[/{id}]` | Statistics computed from imported strategy P&L: win rate, profit factor, drawdown, equity curve, months, weekdays, regimes. |
+| `GET /api/app/market/{instrument}/candles` | Daily OHLC from the configured market-data provider, falling back to imported research bars. |
+
+- **Admin-approved panels.** Members see the regime probabilities and historical strategy performance only when an admin turns them on under **Settings → What members see in the app**. Both are off by default. Until then members see a "not enabled" message instead of numbers, and admins always see both.
+- **Missing data stays missing.** A strategy with no imported P&L shows "—" and "No backtest data yet". The app never shows estimates in place of missing data.
+- **No order placement.** Nothing in the app places orders.

@@ -4,7 +4,7 @@
 (function () {
   var KEY = "sr_theme", root = document.documentElement;
   var mq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : { matches: false };
-  function read() { try { return localStorage.getItem(KEY) || "system"; } catch (e) { return "system"; } }
+  function read() { try { return localStorage.getItem(KEY) || "dark"; } catch (e) { return "dark"; } }   // dark by default
   function write(p) { try { localStorage.setItem(KEY, p); } catch (e) {} }
   function apply(pref) {
     if (["light", "dark", "system"].indexOf(pref) < 0) pref = "system";
@@ -12,7 +12,7 @@
     root.setAttribute("data-theme", resolved);
     root.setAttribute("data-theme-pref", pref);
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", resolved === "dark" ? "#0a0f1c" : "#f4f6fa");
+    if (meta) meta.setAttribute("content", resolved === "dark" ? "#060b1a" : "#f5f7fb");
     document.dispatchEvent(new CustomEvent("themechange", { detail: { pref: pref, resolved: resolved } }));
   }
   apply(read());

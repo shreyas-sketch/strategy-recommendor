@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f4f6fa">
-  <title>Admin console · Strategy Recommender</title>
+  <title>Admin console · AI Strategy Selector</title>
   <script src="/static/theme.js"></script>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/style.css">
@@ -12,7 +12,7 @@
 <body>
 <div id="login" class="auth">
   <aside class="auth-aside">
-    <a class="brand" href="/"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-9"/><path d="M15 7h5v5"/></svg></span><span>Strategy Recommender<small>Admin console</small></span></a>
+    <a class="brand" href="/"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-9"/><path d="M15 7h5v5"/></svg></span><span>AI Strategy Selector<small>Admin console</small></span></a>
     <div>
       <h2>Run the strategy desk.</h2>
       <p>Manage users and access, strategies, the expiry calendar, WhatsApp delivery and AI spend from one place.</p>
@@ -26,7 +26,7 @@
       <p class="lead">Use your admin email and password.</p>
       <div id="login-error" class="error hidden" role="alert" style="margin-bottom:16px"></div>
       <form id="admin-login-form">
-        <div class="field"><label for="a-email">Email</label><input id="a-email" type="email" autocomplete="username" required></div>
+        <div class="field"><label for="a-email">Email or mobile number</label><input id="a-email" type="text" autocomplete="username" required></div>
         <div class="field"><label for="a-password">Password</label><input id="a-password" type="password" autocomplete="current-password" required></div>
         <button class="primary block">Sign in</button>
       </form>
@@ -45,7 +45,7 @@
 
 <div id="panel" class="console hidden">
   <aside class="sidebar" id="sidebar">
-    <a class="brand" href="/admin"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-9"/><path d="M15 7h5v5"/></svg></span><span>Strategy Recommender<small>Admin console</small></span></a>
+    <a class="brand" href="/admin"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-9"/><path d="M15 7h5v5"/></svg></span><span>AI Strategy Selector<small>Admin console</small></span></a>
     <div class="nav-label">Overview</div>
       <button class="nav-item on" data-view="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>Dashboard</span></button>
       <button class="nav-item" data-view="users"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg><span>Users</span></button>
@@ -60,7 +60,7 @@
       <button class="nav-item master-only" data-view="admins"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>Admins</span></button>
       <button class="nav-item" data-view="audit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg><span>Audit log</span></button>
       <button class="nav-item" data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></button>
-    <div class="side-foot"><a class="nav-item" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>User panel</span></a></div>
+    <div class="side-foot"><a class="nav-item" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>Open the app</span></a></div>
   </aside>
   <div class="scrim" id="scrim"></div>
   <div class="console-main">
@@ -82,11 +82,15 @@
         <div class="page-head"><div><h1>Dashboard</h1><p>Registered users at a glance.</p></div>
           <button class="primary" data-goto="users">Manage users</button></div>
         <div class="kpis" id="kpis"></div>
+        <section class="card"><div class="card-head"><div><h2>New registrations</h2><p class="muted small" style="margin:2px 0 0" id="reg-chart-note">Accounts created per day, last 30 days</p></div></div>
+          <div class="viz" id="reg-chart"></div></section>
         <div class="cols-2">
-          <section class="card"><div class="card-head"><h2>Recently registered</h2><button class="sm" data-goto="users">View all</button></div>
-            <div class="table-scroll"><table id="recent-users"></table></div></section>
-          <section class="card"><h2>Platform status</h2><div class="stack" id="ov-status"></div></section>
+          <section class="card"><div class="card-head"><h2>Recent users</h2><button class="sm" data-goto="users">View all</button></div>
+            <ul class="people" id="recent-users"></ul></section>
+          <section class="card"><div class="card-head"><h2>Recent admin activity</h2><button class="sm" data-goto="audit">Audit log</button></div>
+            <ul class="activity" id="ov-activity"></ul></section>
         </div>
+        <section class="card"><h2>Platform status</h2><div class="stack" id="ov-status"></div></section>
       </section>
 
       <section class="pane hidden" data-view-pane="users">
@@ -329,6 +333,15 @@
           <p class="small muted" id="reg-provider"></p>
           <button class="primary" id="reg-save">Save sign-up settings</button>
         </section>
+        <section class="card master-only">
+          <h2>What members see in the app</h2>
+          <div class="stack">
+            <label class="switch-row"><input type="checkbox" id="vis-regime"> Market-regime probabilities (trending vs consolidating)</label>
+            <label class="switch-row"><input type="checkbox" id="vis-perf"> Historical strategy performance from imported P&amp;L</label>
+          </div>
+          <p class="small muted">Admins always see both. Both stay off until you approve sharing them with members.</p>
+          <button class="primary" id="vis-save">Save member visibility</button>
+        </section>
         <section class="card">
           <h2>Appearance</h2>
           <div class="theme-choices" id="theme-choices">
@@ -359,6 +372,7 @@
   <div class="d-body" id="d-body"></div>
   <div class="d-foot" id="d-foot"></div>
 </aside>
+<script src="/static/charts.js"></script>
 <script src="/static/render.js"></script>
 <script src="/static/admin.js"></script>
 <script src="/static/admin-console.js"></script>
