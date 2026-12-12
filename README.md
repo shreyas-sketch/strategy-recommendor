@@ -61,7 +61,19 @@ warning if no volume is attached. API docs (`/docs`) are disabled in production.
 * **Forgotten master password:** set `MASTER_ADMIN_PASSWORD_RESET=1` with the new
   password for one deploy, then remove it.
 
-**Participants.** Add each person with a Google email, a WhatsApp number, or both.
+**Self-registration.** People can create their own account at `/register` with first name,
+last name, email, WhatsApp number and password. The number is verified with a 6-digit WhatsApp
+code before the account is created. Afterwards they sign in with email or mobile number +
+password, and can reset a forgotten password at `/forgot` with a WhatsApp code. Admin →
+Settings can close sign-ups or require admin approval. This needs `AISENSY_API_KEY` and the
+login-code campaign. Without them, sign-up and reset say verification isn't set up. Full
+details, including the admin console's user management and audit log, are in
+[docs/accounts.md](docs/accounts.md).
+
+**Light and dark themes.** Switch with the moon/sun button or in Account → Appearance. The
+choice is saved to the account.
+
+**Participants added by an admin.** Add each person with a Google email, a WhatsApp number, or both.
 * **Google email:** they open the site and click "Sign in with Google". Only pre-approved
   emails get in; anyone else is told to ask the admin.
 * **Phone:** they enter their mobile number, get a 6-digit **WhatsApp code** through the

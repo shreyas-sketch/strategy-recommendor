@@ -22,14 +22,18 @@ async function api(path, opts = {}) {
   }
   return body;
 }
-function showError(e) { $("error").textContent = e.message || e; $("error").classList.remove("hidden"); }
-function clearError() { $("error").classList.add("hidden"); }
+// Errors show on the sign-in screen until the console is open.
+function errBox() { return $("panel").classList.contains("hidden") ? $("login-error") : $("error"); }
+function showError(e) { const b = errBox(); b.textContent = e.message || e; b.classList.remove("hidden"); }
+function clearError() { $("error").classList.add("hidden"); $("login-error").classList.add("hidden"); }
 
 async function refresh() {
   clearError();
   me = await api("/api/admin/me");
   document.body.dataset.role = me.role;
-  $("who-admin").textContent = `${me.name || me.email} · ${me.role === "master" ? "master admin" : "admin"}`;
+  $("who-admin").textContent = me.name || me.email;
+  $("who-admin").parentElement.title = `${me.email} · ${me.role === "master" ? "master admin" : "sub-admin"}`;
+  $("admin-avatar").textContent = (me.name || me.email || "A").trim().split(/[\s@.]+/).slice(0, 2).map((p) => p[0] || "").join("").toUpperCase();
   $("admin-logout").classList.toggle("hidden", me.via !== "session");
   $("my-password-card").classList.toggle("hidden", me.via !== "session");
   const [cfg, usage] = await Promise.all([api("/api/admin/settings"), api("/api/admin/usage"), loadStrategies(),
@@ -81,6 +85,7 @@ async function refresh() {
       <td>${esc(r.instrument)}</td><td>${esc(r.horizon)}</td>
       <td class="num">${r.input_tokens}/${r.output_tokens}</td><td class="num">${usd(r.cost_usd, 5)}</td></tr>`).join("")
       : `<tr><td colspan="6" class="muted">Nothing yet.</td></tr>`);
+  if (window.onAdminRefresh) window.onAdminRefresh(me, cfg, usage);
 }
 
 async function save(changes, btn) {
@@ -122,17 +127,8 @@ $("invite-csv").onclick = () => {
   a.download = "invite_links.csv"; a.click(); URL.revokeObjectURL(a.href);
 };
 
-async function loadParticipants() {
-  const { participants } = await api("/api/admin/participants");
-  $("participants").innerHTML = `<tr><th>Name</th><th>Sign-in</th><th>Status</th><th>WhatsApp</th><th>Last login</th><th></th></tr>` +
-    (participants.length ? participants.map((p) => `<tr>
-      <td>${esc(p.name)}</td><td class="small">${p.email ? esc(p.email) : ""}${p.email && p.phone ? "<br>" : ""}${p.phone ? esc(p.phone) : ""}</td>
-      <td>${!p.active ? '<span class="pill avoid">disabled</span>' : (p.activated || p.last_login) ? '<span class="pill recommended">active</span>' : '<span class="pill conditional">invited</span>'}</td>
-      <td>${p.notify_opt_in ? "opted in" : '<span class="muted">off</span>'}${p.last_notification ? ` <span class="muted small">(${esc(p.last_notification)})</span>` : ""}</td>
-      <td class="small">${esc(p.last_login || "—")}</td>
-      <td class="actions">${p.phone ? `<button data-invite="${p.id}">New invite</button> ` : ""}<button data-toggle="${p.id}" data-active="${p.active}">${p.active ? "Disable" : "Enable"}</button> <button class="danger" data-remove="${p.id}" data-name="${esc(p.name)}">Delete</button></td>
-    </tr>`).join("") : `<tr><td colspan="8" class="muted">No participants yet.</td></tr>`);
-}
+// The user table lives in admin-console.js; this keeps the add/import flows refreshing it.
+async function loadParticipants() { if (window.loadUsers) await window.loadUsers(); }
 
 $("add-participant").addEventListener("submit", async (e) => {
   e.preventDefault(); clearError();
@@ -150,22 +146,6 @@ $("import-btn").onclick = async () => {
     await loadParticipants();
   } catch (err) { showError(err); }
 };
-$("participants").addEventListener("click", async (e) => {
-  const d = e.target.dataset;
-  try {
-    if (d.invite && confirm("Create a new invite link? Their current password stops working.")) {
-      const r = await api(`/api/admin/participants/${d.invite}/invite`, { method: "POST" });
-      const row = e.target.closest("tr").children;
-      showInvites([{ name: row[0].textContent, phone: row[1].textContent, email: "", invite_url: r.invite_url }]);
-    } else if (d.toggle) {
-      await api(`/api/admin/participants/${d.toggle}`, { method: "PATCH", body: JSON.stringify({ active: d.active !== "1" }) });
-    } else if (d.remove && confirm(`Delete ${d.name} and all their data (sessions, message history)? This cannot be undone.`)) {
-      await api(`/api/admin/participants/${d.remove}`, { method: "DELETE" });
-    } else return;
-    await loadParticipants();
-  } catch (err) { showError(err); }
-});
-
 // ---- expiry calendar ----------------------------------------------------
 async function loadExpiries() {
   const x = await api("/api/admin/expiries");

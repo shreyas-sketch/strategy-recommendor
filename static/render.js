@@ -9,14 +9,16 @@ function recHTML(payload, { daily = false } = {}) {
   const scope = daily ? `For trading on ${esc(forDay(meta.day))}`
     : `${esc(meta.instrument_label)} · ${esc(meta.horizon)}${meta.trading_day ? ` · for trading on ${esc(forDay(meta.trading_day))}` : ""}`;
 
-  const notice = meta.note ? `<div class="notice" style="margin-bottom:16px">${esc(meta.note)}</div>` : "";
+  const notice = meta.note ? `<div class="notice info" style="margin-bottom:16px">${esc(meta.note)}</div>` : "";
+  const conf = { high: "good", medium: "info", low: "warn" }[String(r.confidence).toLowerCase()] || "info";
   const topCard = noTrade
-    ? `<section class="card top notrade"><div class="muted small">Recommendation · ${scope}</div>
-         <div class="name">Sit this one out</div><div>${esc(r.why_top_over_others)}</div></section>`
-    : `<section class="card top"><div class="muted small">Best fit · ${scope} · confidence <b>${esc(r.confidence)}</b></div>
-         <div class="name">${esc(name(r.top_strategy_id))}${r.run_on ? ` <span class="muted runon">on ${esc(r.run_on)}</span>` : ""}</div>
-         <div>${esc(r.why || top?.why)}</div>
-         <div class="muted small" style="margin-top:6px">Watch out: ${esc(top?.watch_out)}</div></section>`;
+    ? `<section class="card top notrade"><div class="eyebrow"><span class="badge warn">No trade</span><span>${scope}</span></div>
+         <div class="name">Sit this one out</div><div class="why">${esc(r.why_top_over_others)}</div></section>`
+    : `<section class="card top"><div class="eyebrow"><span class="badge good">Best fit</span><span>${scope}</span>
+           <span class="badge ${conf}">Confidence: ${esc(r.confidence)}</span></div>
+         <div class="name">${esc(name(r.top_strategy_id))}${r.run_on ? ` <span class="runon">on ${esc(r.run_on)}</span>` : ""}</div>
+         <div class="why">${esc(r.why || top?.why)}</div>
+         ${top?.watch_out ? `<div class="watch"><b>Watch out</b><span>${esc(top.watch_out)}</span></div>` : ""}</section>`;
 
   const summary = daily
     ? `<section class="card"><h2>Today's markets</h2><p style="margin-top:0">${esc(r.market_summary || "")}</p>
@@ -26,7 +28,7 @@ function recHTML(payload, { daily = false } = {}) {
 
   const ranked = r.rankings.map((a) => `
     <div class="strat">
-      <div class="head"><b>${esc(name(a.strategy_id))}</b><span class="pill ${esc(a.verdict)}">${esc(a.verdict)} · ${Number(a.fit_score)}</span></div>
+      <div class="head"><b>${esc(name(a.strategy_id))}${a.strategy_id === r.top_strategy_id ? ' <span class="badge good">top pick</span>' : ""}</b><span class="pill ${esc(a.verdict)}">${esc(a.verdict)} · ${Number(a.fit_score)}</span></div>
       <div class="bar"><i style="width:${Math.max(0, Math.min(100, Number(a.fit_score)))}%"></i></div>
       <div class="small">${esc(a.why)}</div>
       <div class="small muted">Risk: ${esc(a.watch_out)}</div>
@@ -46,7 +48,7 @@ function recHTML(payload, { daily = false } = {}) {
     (ranked ? `<section class="card"><h2>${(r.excluded || []).length ? "Strategies trading this session, ranked" : "All strategies, ranked"}</h2>${ranked}</section>` : "") +
     excluded +
     ((r.reassess_if || []).length ? `<section class="card"><h2>Re-check if…</h2><ul>${r.reassess_if.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>` : "") +
-    `<p class="muted small">${footer}</p>`;
+    `<p class="muted small" style="text-align:center">${footer}</p>`;
 }
 
 function comparisonHTML(r, name, noTrade) {

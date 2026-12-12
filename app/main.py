@@ -10,13 +10,14 @@ import io
 import logging
 import os
 import re
+from types import SimpleNamespace
 
 from fastapi import BackgroundTasks, Body, Depends, FastAPI, File, Header, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ValidationError
 
-from . import auth, oauth
+from . import accounts, auth, oauth
 from .config import IS_PRODUCTION, ROOT, AdminSettings, Horizon, Settings, Strategy
 from .data.base import ProviderError
 from .notify import AISensyClient, DailyJobs, scheduler_loop, send_login_code
@@ -65,7 +66,9 @@ class RecommendRequest(BaseModel):
 
 
 class LoginRequest(BaseModel):
-    phone: str
+    identifier: str | None = None     # email or mobile number
+    phone: str | None = None          # older clients
+    email: str | None = None
     password: str
 
 
@@ -75,8 +78,9 @@ class InviteAccept(BaseModel):
 
 
 class PasswordChange(BaseModel):
-    current_password: str
+    current_password: str = ""
     new_password: str
+    confirm_password: str | None = None
 
 
 class NotifyPref(BaseModel):
@@ -133,6 +137,8 @@ def check_production_config() -> None:
                            "python3 -c \"import secrets; print(secrets.token_urlsafe(32))\"")
     if os.environ.get("COOKIE_SECURE") == "0":
         raise RuntimeError("COOKIE_SECURE=0 is not allowed in production")
+    if os.environ.get("OTP_DEV_LOG") == "1":
+        raise RuntimeError("OTP_DEV_LOG=1 writes verification codes to the log and is not allowed in production")
     if not (os.environ.get("SR_DATA_DIR") or os.environ.get("RAILWAY_VOLUME_MOUNT_PATH")):
         log.warning("No volume attached: participants, admins and settings will be LOST on every redeploy. "
                     "Attach a Railway volume (e.g. mounted at /data).")
@@ -259,21 +265,34 @@ def create_app(settings: Settings | None = None, service: RecommendationService 
         store.month_spend()  # touches the DB
         return {"ok": True}
 
+    ctx = SimpleNamespace(store=store, settings=settings, jobs=jobs, advisor=advisor, current_user=current_user,
+                          require_admin=require_admin, require_master=require_master, set_session=set_session,
+                          client_ip=client_ip, issue_invite=issue_invite, today_ist=today_ist,
+                          me_payload=lambda u: me_payload(u), user_today=lambda: shared_today())
+    accounts.register(app, ctx)
+
     # ---- participant auth -------------------------------------------------
     @app.post("/api/auth/login")
     def login(req: LoginRequest, request: Request, response: Response):
         ip = client_ip(request)
-        try:
-            phone = auth.normalize_phone(req.phone)
-        except ValueError:
-            phone = "invalid"
-        if not login_limiter.hit(f"ip:{ip}") or not login_limiter.hit(f"phone:{phone}"):
+        ident = (req.identifier or req.email or req.phone or "").strip()
+        if "@" in ident:
+            key = "email:" + ident.lower()
+        else:
+            try:
+                key = "phone:" + auth.normalize_phone(ident)
+            except ValueError:
+                key = "invalid"
+        if not login_limiter.hit(f"ip:{ip}") or not login_limiter.hit(key):
             raise HTTPException(429, "Too many attempts. Try again in 15 minutes.")
-        user = store.get_user_by_phone(phone) if phone != "invalid" else None
+        user = accounts.find_user(store, ident)
         ok = auth.verify_password(req.password, user["password_hash"] if user else None)
-        if not (ok and user and user["active"]):
-            raise HTTPException(401, "Wrong phone number or password")
-        login_limiter.reset(f"phone:{phone}")
+        if not (ok and user):
+            raise HTTPException(401, "Wrong email/mobile number or password")
+        if user["status"] != "active":
+            # The password was right, so saying why is safe and saves a support call.
+            raise HTTPException(403, accounts.STATUS_MESSAGES.get(user["status"], "This account can't sign in."))
+        login_limiter.reset(key)
         store.update_user(user["id"], last_login=today_ist())
         set_session(response, user["id"])
         return {"ok": True}
@@ -348,17 +367,25 @@ def create_app(settings: Settings | None = None, service: RecommendationService 
         if not (user and user["active"] and len(code) == 6
                 and store.check_login_code(user["id"], _code_hash(user["id"], code), CODE_MAX_ATTEMPTS)):
             raise HTTPException(401, "That code is wrong or has expired. Request a new one.")
-        store.update_user(user["id"], last_login=today_ist())
+        store.update_user(user["id"], last_login=today_ist(), phone_verified=1)
         set_session(response, user["id"])
         return {"ok": True}
 
     # ---- participant: self ------------------------------------------------
-    @app.get("/api/me")
-    def me(user: dict = Depends(current_user)):
-        return {"name": user["name"], "phone": auth.mask_phone(user["phone"]) if user["phone"] else None,
-                "email": user["email"],
+    def me_payload(user: dict) -> dict:
+        return {"id": user["id"], "role": "user", "name": user["name"],
+                "first_name": user["first_name"], "last_name": user["last_name"],
+                "phone": auth.mask_phone(user["phone"]) if user["phone"] else None,
+                "phone_verified": bool(user["phone_verified"]),
+                "email": user["email"], "status": user["status"], "theme": user["theme"],
+                "has_password": bool(user["password_hash"]),
+                "created": user["created"], "last_login": user["last_login"],
                 "notify_opt_in": bool(user["notify_opt_in"]),
                 "notifications_live": settings.admin.notify_enabled, "notify_time": settings.admin.notify_time}
+
+    @app.get("/api/me")
+    def me(user: dict = Depends(current_user)):
+        return me_payload(user)
 
     @app.put("/api/me/notifications")
     def set_notifications(pref: NotifyPref, user: dict = Depends(current_user)):
@@ -367,10 +394,11 @@ def create_app(settings: Settings | None = None, service: RecommendationService 
 
     @app.post("/api/me/password")
     def change_password(req: PasswordChange, response: Response, user: dict = Depends(current_user)):
-        if not auth.verify_password(req.current_password, user["password_hash"]):
+        # Accounts that only ever used Google or WhatsApp codes have no password yet and may set one.
+        if user["password_hash"] and not auth.verify_password(req.current_password, user["password_hash"]):
             raise HTTPException(401, "Current password is wrong")
         try:
-            auth.validate_password(req.new_password)
+            accounts.check_new_password(req.new_password, req.confirm_password, email=user["email"], phone=user["phone"])
         except ValueError as exc:
             raise HTTPException(422, str(exc))
         store.update_user(user["id"], password_hash=auth.hash_password(req.new_password))
@@ -380,6 +408,9 @@ def create_app(settings: Settings | None = None, service: RecommendationService 
 
     @app.get("/api/me/today")
     def my_today(user: dict = Depends(current_user)):
+        return shared_today()
+
+    def shared_today():
         # Market data only: every participant gets the same pick for the session.
         try:
             return advisor.today()
@@ -471,7 +502,8 @@ def create_app(settings: Settings | None = None, service: RecommendationService 
 
     @app.get("/api/admin/me")
     def admin_me(principal: dict = Depends(require_admin)):
-        return principal
+        row = store.get_admin(principal["id"]) if principal["id"] is not None else None
+        return {**principal, "theme": row["theme"] if row else "system"}
 
     @app.post("/api/admin/me/password")
     def admin_change_password(req: PasswordChange, response: Response, principal: dict = Depends(require_admin)):
@@ -539,7 +571,8 @@ def create_app(settings: Settings | None = None, service: RecommendationService 
 
     @app.get("/api/auth/config")
     def auth_config():
-        return {"google": oauth.configured(), "whatsapp_code": code_login_enabled()}
+        return {"google": oauth.configured(), "whatsapp_code": code_login_enabled(),
+                "registration": settings.admin.registration_open, "whatsapp_verification": ctx.otp.provider is not None}
 
     @app.get("/auth/google/start", include_in_schema=False)
     def google_start(request: Request, role: str = "participant"):
@@ -710,10 +743,12 @@ def create_app(settings: Settings | None = None, service: RecommendationService 
         return {"id": user_id, "name": name, "phone": phone, "email": email,
                 "invite_url": issue_invite(request, user_id) if phone else None}
 
-    @app.post("/api/admin/participants", dependencies=[Depends(require_admin)], status_code=201)
-    def add_participant(p: NewParticipant, request: Request):
+    @app.post("/api/admin/participants", status_code=201)
+    def add_participant(p: NewParticipant, request: Request, principal: dict = Depends(require_admin)):
         try:
-            return _create_participant(request, p.name, p.phone, p.email)
+            created = _create_participant(request, p.name, p.phone, p.email)
+            store.audit(principal, "user.create", created["id"], {})
+            return created
         except ValueError as exc:
             raise HTTPException(409 if "exists" in str(exc) else 422, str(exc))
 
@@ -735,8 +770,8 @@ def create_app(settings: Settings | None = None, service: RecommendationService 
                 errors.append({"line": line, "error": str(exc)})
         return {"created": created, "errors": errors}
 
-    @app.post("/api/admin/participants/{user_id}/invite", dependencies=[Depends(require_admin)])
-    def reinvite(user_id: int, request: Request):
+    @app.post("/api/admin/participants/{user_id}/invite")
+    def reinvite(user_id: int, request: Request, principal: dict = Depends(require_admin)):
         user = store.get_user(user_id)
         if not user:
             raise HTTPException(404, "Unknown participant")
@@ -744,10 +779,11 @@ def create_app(settings: Settings | None = None, service: RecommendationService 
             raise HTTPException(409, "This participant signs in with Google. Add a phone number to give them a password login.")
         store.update_user(user_id, password_hash=None)
         store.delete_user_sessions(user_id)
+        store.audit(principal, "user.reinvite", user_id, {})
         return {"invite_url": issue_invite(request, user_id)}
 
-    @app.patch("/api/admin/participants/{user_id}", dependencies=[Depends(require_admin)])
-    def patch_participant(user_id: int, patch: ParticipantPatch):
+    @app.patch("/api/admin/participants/{user_id}")
+    def patch_participant(user_id: int, patch: ParticipantPatch, principal: dict = Depends(require_admin)):
         if not store.get_user(user_id):
             raise HTTPException(404, "Unknown participant")
         fields = {}
@@ -765,16 +801,20 @@ def create_app(settings: Settings | None = None, service: RecommendationService 
             current = store.get_user(user_id)
             if not ((fields.get("email", current["email"])) or (fields.get("phone", current["phone"]))):
                 raise ValueError("A participant needs a phone number or an email")
+            if "phone" in fields and fields["phone"] != current["phone"]:
+                fields["phone_verified"] = 0
             store.update_user(user_id, **fields)
         except ValueError as exc:
             raise HTTPException(409 if "already" in str(exc) else 422, str(exc))
+        store.audit(principal, "user.update", user_id, accounts._redact({k: v for k, v in fields.items()}))
         return {"ok": True}
 
-    @app.delete("/api/admin/participants/{user_id}", dependencies=[Depends(require_admin)])
-    def delete_participant(user_id: int):
+    @app.delete("/api/admin/participants/{user_id}")
+    def delete_participant(user_id: int, principal: dict = Depends(require_master)):
         if not store.get_user(user_id):
             raise HTTPException(404, "Unknown participant")
         store.delete_user(user_id)   # cascades to sessions, quotas, logs
+        store.audit(principal, "user.delete", user_id, {})
         return {"deleted": user_id}
 
     # ---- admin: expiry calendar --------------------------------------------
@@ -837,7 +877,8 @@ def create_app(settings: Settings | None = None, service: RecommendationService 
                            require_admin)
 
     # ---- web UI ---------------------------------------------------------
-    pages = {"/": "index.html", "/login": "login.html", "/invite": "invite.html", "/admin": "admin.html",
+    pages = {"/": "index.html", "/login": "login.html", "/register": "register.html", "/forgot": "forgot.html",
+             "/invite": "invite.html", "/admin": "admin.html",
              "/admin/invite": "invite.html", "/admin/research": "research.html"}
     for route, page in pages.items():
         app.add_api_route(route, _page(page), include_in_schema=False)
