@@ -20,9 +20,10 @@ from .data.base import ProviderError
 from .expiries import expiry_context, schedule_check
 from .llm.recommender import NO_TRADE, RecommendationRefused
 from .service import RecommendationService, _RulesOnly, rules_recommendation, strategy_cards, trading_day
+from . import suitability
 
 log = logging.getLogger(__name__)
-DAILY_SCHEMA = "daily-v1"
+DAILY_SCHEMA = "daily-v2"   # v2: multiple recommendations with suitability scores
 
 
 def _clean_param(text: str, limit: int) -> str:
@@ -40,7 +41,7 @@ class DailyAdvisor:
     def _key(self, day: str) -> str:
         engine = self.service.resolve_engine()
         return "|".join([DAILY_SCHEMA, day, engine["engine"], engine["model"] or "-", self.settings.admin.effort,
-                         self.settings.catalog_hash()])
+                         self.settings.catalog_hash(), self.service.performance_fingerprint()])
 
     def today(self, generate: bool = True) -> dict | None:
         """The pick for the next trading session (today before the 15:30 close, else the next session)."""
@@ -96,6 +97,7 @@ class DailyAdvisor:
                    "rankings": [], "deciding_factors": [], "excluded": excluded,
                    "why_top_over_others": "None of the strategies trade in this session.",
                    "whatsapp_line": "No strategy trades today."}
+            rec["suitability"] = suitability.build(rec, [], strategies, {}, {}, engine="rules")
             meta.update(engine="rules")
             return {"recommendation": rec, "strategies": cards, "meta": meta}
 
@@ -141,6 +143,14 @@ class DailyAdvisor:
             rec.update(run_on=(top_sc or {}).get("on") or meta["benchmark"], why="",
                        whatsapp_line=_clean_param(rec["why_top_over_others"], 150))
         rec["excluded"] = excluded
+        # Several strategies can be recommended: blend market fit with each one's real P&L record.
+        suit = suitability.build(rec, scores, judged, {k: m["regime"] for k, m in markets.items()},
+                                 self.service.strategy_performance(), engine=meta["engine"],
+                                 labels={k: m["label"] for k, m in markets.items()})
+        before = rec["top_strategy_id"]
+        suitability.apply(rec, suit)
+        if rec["top_strategy_id"] not in (before, NO_TRADE) and suit["recommended"][0].get("run_on"):
+            rec["run_on"] = suit["recommended"][0]["run_on"]
         rec["whatsapp_line"] = _clean_param(rec.get("whatsapp_line", ""), 150)
         if rec["top_strategy_id"] != NO_TRADE:
             top = next((s for s in strategies if s.id == rec["top_strategy_id"]), None)

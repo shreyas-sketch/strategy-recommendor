@@ -175,46 +175,31 @@ async function homeMarket(t) {
 }
 
 function renderHomePick(t) {
-  const r = t.recommendation, el = $("home-pick-body");
-  if (r.top_strategy_id === "NO_TRADE") {
+  const r = t.recommendation, el = $("home-pick-body"), s = r.suitability;
+  const top = s && s.recommended[0];
+  if (!top) {
     el.innerHTML = `<div class="pick notrade"><span class="badge warn">No trade</span><div class="pick-name">Sit this one out</div><p>${esc(r.why_top_over_others)}</p></div>`;
     return;
   }
-  const top = r.rankings.find((x) => x.strategy_id === r.top_strategy_id) || {};
-  const s = t.strategies[r.top_strategy_id] || {};
-  el.innerHTML = `<div class="pick">
-    <div class="chips"><span class="badge good">Best match</span><span class="badge ${{ high: "good", medium: "info", low: "warn" }[String(r.confidence).toLowerCase()] || "info"}">Confidence: ${esc(r.confidence)}</span>
-      ${s.category ? `<span class="badge">${esc(CATEGORY[s.category] || s.category)}</span>` : ""}</div>
-    <div class="pick-name">${esc(s.name || r.top_strategy_id)}${r.run_on ? ` <span class="runon">on ${esc(r.run_on)}</span>` : ""}</div>
-    <div class="fit"><span>Fit score</span><div class="bar"><i style="width:${Math.max(0, Math.min(100, Number(top.fit_score) || 0))}%"></i></div><b>${esc(top.fit_score ?? "—")}</b></div>
-    <p>${esc(r.why || top.why || "")}</p>
-    ${top.watch_out ? `<div class="watch"><b>Watch out</b><span>${esc(top.watch_out)}</span></div>` : ""}
-    <div class="muted small" style="margin-top:10px">${t.meta.engine === "claude" ? "AI analysis" : "Rule engine"} · data: ${esc(t.meta.data_provider || "—")}</div>
-  </div>`;
-}
-
-function perfFor(p, strategyId) {
-  if (!p || !p.strategies) return null;
-  return p.strategies.find((x) => x.config_strategy_id === strategyId || x.id === strategyId) || null;
+  el.innerHTML = `<div class="pick sg-pick ${SG_TIER[top.display_pct] || ""}">
+    <div class="sg-pick-main">
+      <div class="chips"><span class="badge good">${SG_ICON.crown}Top recommendation</span><span class="badge ${{ high: "good", medium: "info", low: "warn" }[String(r.confidence).toLowerCase()] || "info"}">Confidence: ${esc(r.confidence)}</span>
+        ${top.evidence === "historical" ? `<span class="sg-proof">${SG_ICON.shield}P&amp;L-backed</span>` : ""}</div>
+      <div class="pick-name">${esc(top.name)}${top.run_on ? ` <span class="runon">on ${esc(top.run_on)}</span>` : ""}</div>
+      <div class="sg-row">${sgCondition(top.market_condition)}<span class="sg-tier">${esc(top.tier)}</span></div>
+      <p>${esc(top.explanation)}</p>
+      ${s.recommended.length > 1 ? `<button class="link small" data-go="selector">+ ${s.recommended.length - 1} more recommended →</button>` : ""}
+    </div>
+    ${sgRing(top.display_pct, true)}
+  </div>
+  <div class="muted small" style="margin-top:10px">${t.meta.engine === "claude" ? "AI analysis" : "Rule engine"} · data: ${esc(t.meta.data_provider || "—")}</div>`;
 }
 
 async function homeCards(t) {
-  const r = t.recommendation, p = await getPerf();
-  const ranked = r.rankings.slice(0, 6);
-  $("home-cards").innerHTML = ranked.map((a, i) => {
-    const s = t.strategies[a.strategy_id] || {}, best = a.strategy_id === r.top_strategy_id, ps = perfFor(p, a.strategy_id), st = ps && ps.stats;
-    const stat = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
-    return `<article class="strat-card${best ? " best" : ""}" style="animation-delay:${i * 60}ms">
-      <div class="sc-head"><span class="sc-rank">#${i + 1}</span>${best ? '<span class="badge good">Best match</span>' : ""}<span class="pill ${esc(a.verdict)}">${esc(a.verdict)}</span></div>
-      <h3>${esc(s.name || a.strategy_id)}</h3>
-      <div class="muted small">${esc(CATEGORY[s.category] || s.category || "—")}</div>
-      <div class="fit"><span>Fit score</span><div class="bar"><i style="width:${Math.max(0, Math.min(100, Number(a.fit_score) || 0))}%"></i></div><b>${esc(a.fit_score)}</b></div>
-      <div class="sc-stats">${stat("Win rate", st ? pct(st.win_rate) : "—")}${stat("Profit factor", st && st.profit_factor !== null ? n2(st.profit_factor) : "—")}${stat("Max drawdown", st ? `${n1(st.max_drawdown_pct_margin)}%` : "—")}</div>
-      <p class="small">${esc(a.why)}</p>
-      ${st ? `<button class="link small" data-perf="${esc(ps.id)}">Performance details →</button>`
-        : `<div class="muted small">${me.can_see_performance ? "No imported backtest data for this strategy yet." : "Historical stats are not shared with members yet."}</div>`}
-    </article>`;
-  }).join("") || emptyState("No strategies ranked", "There is no ranking for today yet.");
+  const s = t.recommendation.suitability, bad = s ? s.not_recommended.length : 0;
+  $("home-cards").innerHTML = suitabilityHTML(t, { day: t.meta.day, limit: 6, perfLink: me.can_see_performance, rejected: false }) +
+    (bad ? `<button class="sg-teaser" data-go="selector">${SG_ICON.ban}<span><b>${bad} strateg${bad === 1 ? "y is" : "ies are"} not recommended ${esc(sgDayTitle(t.meta.day))}</b>
+      <span class="muted small">See the reasons in the Strategy Selector</span></span><span aria-hidden="true">→</span></button>` : "");
 }
 
 async function homeChart(t) {
@@ -390,7 +375,9 @@ async function renderPerfDetail(id) {
   if (!st) { el.innerHTML = `${back}<section class="card">${emptyState(s.name, "No imported P&L for this strategy yet.")}</section>`; return; }
   const [t, p] = await Promise.all([getToday(), getPerf()]);
   const link = (p.strategies || []).find((x) => x.id === id)?.config_strategy_id;
-  const rk = t && link ? t.recommendation.rankings.find((x) => x.strategy_id === link) : null;
+  const sg = t && link && t.recommendation.suitability ? t.recommendation.suitability : null;
+  const rk = sg ? sg.recommended.find((x) => x.strategy_id === link) : null;
+  const rj = sg && !rk ? sg.not_recommended.find((x) => x.strategy_id === link) : null;
   const kpi = (k, v, d, cls = "") => `<div class="kpi ${cls}"><div class="k">${k}</div><div class="v sm">${v}</div>${d ? `<div class="d">${d}</div>` : ""}</div>`;
   el.innerHTML = `${back}
     <div class="page-head"><div><h1>${esc(s.name)}</h1><p>${esc(s.underlying)} · margin ${rupee(s.margin)} · ${esc(fmtDate(s.first_day))} – ${esc(fmtDate(s.last_day))}</p></div>
@@ -416,9 +403,10 @@ async function renderPerfDetail(id) {
         <dt>Longest win streak</dt><dd>${n0(st.longest_win_streak)} days</dd><dt>Longest loss streak</dt><dd>${n0(st.longest_loss_streak)} days</dd>
         <dt>Costs</dt><dd>${rupee(st.costs)}${st.cost_estimated_days ? ` <span class="muted small">(estimated on ${n0(st.cost_estimated_days)} days)</span>` : ""}</dd></dl></section>
       <section class="card"><h2>Why this strategy?</h2>
-        ${rk ? `<div class="chips"><span class="pill ${esc(rk.verdict)}">${esc(rk.verdict)} · ${esc(rk.fit_score)}</span>${rk.strategy_id === t.recommendation.top_strategy_id ? '<span class="badge good">Today\'s best match</span>' : ""}</div>
-          <p>${esc(rk.why)}</p>${rk.watch_out ? `<div class="watch"><b>Watch out</b><span>${esc(rk.watch_out)}</span></div>` : ""}`
-          : `<p class="muted">This strategy's imported results are not linked to a strategy in today's selector ranking.</p>`}
+        ${rk ? `<div class="chips"><span class="badge good">${esc(rk.display_pct)}% suitability · ${esc(rk.tier)}</span>${rk.rank === 1 ? '<span class="badge info">Top recommendation</span>' : ""}${sgCondition(rk.market_condition)}</div>
+          <p>${esc(rk.explanation)}</p>${rk.watch_out ? `<div class="watch"><b>Watch out</b><span>${esc(rk.watch_out)}</span></div>` : ""}`
+          : rj ? `<div class="chips"><span class="badge bad">Not recommended for the next session</span></div><ul class="small">${(rj.reasons || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`
+          : `<p class="muted">This strategy's imported results are not linked to a strategy in today's selector.</p>`}
         ${(s.by_regime || []).length ? `<h3>Results by market regime</h3><div class="table-scroll"><table><tr><th>Regime</th><th class="num">Days</th><th class="num">Win rate</th><th class="num">Net</th></tr>
           ${s.by_regime.map((g) => `<tr><td>${esc(g.regime)}</td><td class="num">${n0(g.days)}</td><td class="num">${pct(g.win_rate)}</td><td class="num">${rupee(g.net)}</td></tr>`).join("")}</table></div>` : ""}
         <p class="muted small" style="margin-bottom:0">Historical results only. No orders are placed from this app.</p></section>

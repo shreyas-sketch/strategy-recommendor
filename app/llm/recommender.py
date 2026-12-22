@@ -125,6 +125,7 @@ How to decide:
 - trading_day is the session the pick is for; the candles end at the latest available bar, which may be the previous session's close. expiry_calendar gives each index's next expiry as seen from trading_day. Weigh expiry effects for option strategies: expiry day = fast premium decay and sharp late moves; near expiry = high gamma.
 - Only the strategies in strategy_ids may be ranked; the ones in not_trading_this_session do not trade that day.
 - The rule_score is a simple pre-computed match on each strategy's own index; use it as a hint and override it when the detailed numbers or the strategy logic disagree.
+- Several strategies can suit the same session. Give each its own honest fit_score for this session's market (0-100): 50 or more means it is reasonable to run, below 50 means it is not suitable. Do not lower a suitable strategy's score just because another one fits better. fit_score is about market fit only — the platform combines it with each strategy's real P&L record separately, so do not guess performance.
 - If no strategy fits, set top_strategy_id to {no_trade} and explain — sitting out is valid.
 - Rank every listed strategy exactly once with its exact id; fit scores must match the order.
 - Justify the pick against the alternatives: why_top_over_others names the runner-up and the separating numbers; vs_top on every strategy gives the concrete reason it ranks below the pick; deciding_factors lists 3-6 facts with the strategy ids each favors and hurts.
