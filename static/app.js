@@ -178,28 +178,23 @@ function renderHomePick(t) {
   const r = t.recommendation, el = $("home-pick-body"), s = r.suitability;
   const top = s && s.recommended[0];
   if (!top) {
-    el.innerHTML = `<div class="pick notrade"><span class="badge warn">No trade</span><div class="pick-name">Sit this one out</div><p>${esc(r.why_top_over_others)}</p></div>`;
+    el.innerHTML = `<div class="pick notrade"><span class="sg-status bad">${SG_ICON.ban}NO STRATEGY RECOMMENDED</span><div class="pick-name">Sit this one out</div><p>${esc(r.why_top_over_others)}</p></div>`;
     return;
   }
-  el.innerHTML = `<div class="pick sg-pick ${SG_TIER[top.display_pct] || ""}">
+  el.innerHTML = `<div class="pick sg-pick ${sgTier(top.display_pct)}">
     <div class="sg-pick-main">
-      <div class="chips"><span class="badge good">${SG_ICON.crown}Top recommendation</span><span class="badge ${{ high: "good", medium: "info", low: "warn" }[String(r.confidence).toLowerCase()] || "info"}">Confidence: ${esc(r.confidence)}</span>
-        ${top.evidence === "historical" ? `<span class="sg-proof">${SG_ICON.shield}P&amp;L-backed</span>` : ""}</div>
-      <div class="pick-name">${esc(top.name)}${top.run_on ? ` <span class="runon">on ${esc(top.run_on)}</span>` : ""}</div>
-      <div class="sg-row">${sgCondition(top.market_condition)}<span class="sg-tier">${esc(top.tier)}</span></div>
+      <div class="chips"><span class="sg-status ok">${SG_ICON.check}Recommended</span><span class="sg-tier">${esc(top.tier)}</span></div>
+      <div class="pick-name">${esc(top.name)}</div>
+      ${sgRegime(top)}
       <p>${esc(top.explanation)}</p>
       ${s.recommended.length > 1 ? `<button class="link small" data-go="selector">+ ${s.recommended.length - 1} more recommended →</button>` : ""}
     </div>
-    ${sgRing(top.display_pct, true)}
-  </div>
-  <div class="muted small" style="margin-top:10px">${t.meta.engine === "claude" ? "AI analysis" : "Rule engine"} · data: ${esc(t.meta.data_provider || "—")}</div>`;
+    ${sgRing(top.display_pct, { big: true })}
+  </div>`;
 }
 
 async function homeCards(t) {
-  const s = t.recommendation.suitability, bad = s ? s.not_recommended.length : 0;
-  $("home-cards").innerHTML = suitabilityHTML(t, { day: t.meta.day, limit: 6, perfLink: me.can_see_performance, rejected: false }) +
-    (bad ? `<button class="sg-teaser" data-go="selector">${SG_ICON.ban}<span><b>${bad} strateg${bad === 1 ? "y is" : "ies are"} not recommended ${esc(sgDayTitle(t.meta.day))}</b>
-      <span class="muted small">See the reasons in the Strategy Selector</span></span><span aria-hidden="true">→</span></button>` : "");
+  $("home-cards").innerHTML = suitabilityHTML(t, { day: t.meta.day, limit: 6 });
 }
 
 async function homeChart(t) {
@@ -403,9 +398,9 @@ async function renderPerfDetail(id) {
         <dt>Longest win streak</dt><dd>${n0(st.longest_win_streak)} days</dd><dt>Longest loss streak</dt><dd>${n0(st.longest_loss_streak)} days</dd>
         <dt>Costs</dt><dd>${rupee(st.costs)}${st.cost_estimated_days ? ` <span class="muted small">(estimated on ${n0(st.cost_estimated_days)} days)</span>` : ""}</dd></dl></section>
       <section class="card"><h2>Why this strategy?</h2>
-        ${rk ? `<div class="chips"><span class="badge good">${esc(rk.display_pct)}% suitability · ${esc(rk.tier)}</span>${rk.rank === 1 ? '<span class="badge info">Top recommendation</span>' : ""}${sgCondition(rk.market_condition)}</div>
+        ${rk ? `<div class="chips"><span class="badge good">${esc(rk.display_pct)}% suitability · ${esc(rk.tier)}</span>${rk.rank === 1 ? '<span class="badge info">Most suitable</span>' : ""}</div>${sgRegime(rk)}
           <p>${esc(rk.explanation)}</p>${rk.watch_out ? `<div class="watch"><b>Watch out</b><span>${esc(rk.watch_out)}</span></div>` : ""}`
-          : rj ? `<div class="chips"><span class="badge bad">Not recommended for the next session</span></div><ul class="small">${(rj.reasons || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`
+          : rj ? `<div class="chips"><span class="badge bad">Not recommended for the next session${rj.display_pct !== null && rj.display_pct !== undefined ? ` · ${esc(rj.display_pct)}%` : ""}</span></div><ul class="small">${(rj.reasons || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`
           : `<p class="muted">This strategy's imported results are not linked to a strategy in today's selector.</p>`}
         ${(s.by_regime || []).length ? `<h3>Results by market regime</h3><div class="table-scroll"><table><tr><th>Regime</th><th class="num">Days</th><th class="num">Win rate</th><th class="num">Net</th></tr>
           ${s.by_regime.map((g) => `<tr><td>${esc(g.regime)}</td><td class="num">${n0(g.days)}</td><td class="num">${pct(g.win_rate)}</td><td class="num">${rupee(g.net)}</td></tr>`).join("")}</table></div>` : ""}
