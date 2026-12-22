@@ -22,6 +22,7 @@ from .config import IS_PRODUCTION, ROOT, AdminSettings, Horizon, Settings, Strat
 from .data.base import ProviderError
 from .notify import AISensyClient, DailyJobs, scheduler_loop, send_login_code
 from .daily import DailyAdvisor
+from .suitability import PerformanceSource, redact_stats
 from .expiries import ExpiryCalendar
 from .tradetron import TradetronError, analyse as analyse_tradetron, load_export
 from .research import routes as research_routes
@@ -156,6 +157,8 @@ def create_app(settings: Settings | None = None, service: RecommendationService 
         service.calendar = ExpiryCalendar(settings)
     research = research or ResearchService(settings, router=service.router)
     advisor = jobs.advisor if jobs else DailyAdvisor(service)
+    # Suitability scores use each strategy's real imported P&L (Admin → Strategy research).
+    service.performance = advisor.service.performance = PerformanceSource(research)
     jobs = jobs or DailyJobs(advisor, AISensyClient())
     selector = SelectorService(settings, research, calendar=service.calendar)
     jobs.after_prepare.append(selector.run_if_enabled)     # SELECTOR_MODE=shadow only; never publishes
@@ -408,7 +411,8 @@ def create_app(settings: Settings | None = None, service: RecommendationService 
 
     @app.get("/api/me/today")
     def my_today(user: dict = Depends(current_user)):
-        return shared_today()
+        out = shared_today()
+        return out if settings.admin.performance_for_participants else redact_stats(out)
 
     def shared_today():
         # Market data only: every participant gets the same pick for the session.

@@ -53,7 +53,9 @@ def register(app, research: ResearchService, require_admin, require_master) -> N
 
     @app.get(f"{PREFIX}/strategies", dependencies=admin)
     def strategies():
-        return clean({"strategies": research.strategies_view(), "symbols": list(MARKET_SYMBOLS)})
+        # catalog: the selector's strategies a research P&L series can be linked to (config_strategy_id)
+        catalog = [{"id": s.id, "name": s.name} for s in sorted(research.settings.strategies.values(), key=lambda s: s.name.lower())]
+        return clean({"strategies": research.strategies_view(), "symbols": list(MARKET_SYMBOLS), "catalog": catalog})
 
     @app.post(f"{PREFIX}/strategies", dependencies=admin, status_code=201)
     def create_strategy(s: dict = Body(...)):

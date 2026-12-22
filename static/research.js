@@ -260,11 +260,16 @@ loaders.data = async () => {
   const opts = symbols.map((s) => `<option>${esc(s)}</option>`).join("");
   $("m-symbol").innerHTML = opts; $("ra-und").innerHTML = opts;
   $("p-strategy").innerHTML = `<option value="">Use the file's strategy column</option>` + registry.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
-  $("reg-table").innerHTML = table(["Name", "Index", H("Margin (₹)"), H("Cost / active day (₹)"), "Active", H("Days"), ""],
+  const catalog = reg.catalog || [];
+  const linkSel = (s) => `<select data-f="config_strategy_id" title="Use this P&L as the selector strategy's track record"><option value="">— not linked —</option>${
+    catalog.map((c) => `<option value="${esc(c.id)}"${c.id === s.config_strategy_id ? " selected" : ""}>${esc(c.name)}</option>`).join("")}${
+    s.config_strategy_id && !catalog.some((c) => c.id === s.config_strategy_id) ? `<option value="${esc(s.config_strategy_id)}" selected>${esc(s.config_strategy_id)} (not in catalog)</option>` : ""}</select>`;
+  $("reg-table").innerHTML = table(["Name", "Index", H("Margin (₹)"), H("Cost / active day (₹)"), "Selector strategy (P&L link)", "Active", H("Days"), ""],
     registry.map((s) => `<tr data-id="${esc(s.id)}"><td><input data-f="name" value="${esc(s.name)}" size="22"><div class="small muted">${esc(s.id)}${s.tradetron_id ? ` · Tradetron ${esc(s.tradetron_id)}` : ""}</div>${s.notes ? `<div class="small muted">${esc(s.notes)}</div>` : ""}</td>
       <td><select data-f="underlying">${symbols.map((x) => `<option${x === s.underlying ? " selected" : ""}>${esc(x)}</option>`).join("")}</select></td>
       <td class="num"><input data-f="margin" type="number" min="1" value="${s.margin}" size="8"></td>
       <td class="num"><input data-f="cost_per_active_day" type="number" min="0" step="0.1" value="${s.cost_per_active_day}" size="6"></td>
+      <td>${linkSel(s)}</td>
       <td><input data-f="active" type="checkbox"${s.active ? " checked" : ""}></td><td class="num">${num(s.days)}</td>
       <td class="actions"><button data-save="${esc(s.id)}">Save</button>${s.days ? "" : ` <button class="danger" data-del="${esc(s.id)}">Delete</button>`}</td></tr>`));
   $("imp-table").innerHTML = table(["Uploaded", "File", "Type", "For", H("Rows"), H("Added"), H("Already stored"), H("Conflicting"), "Dates", "Notes"],
@@ -289,7 +294,8 @@ $("reg-table").addEventListener("click", async (e) => {
       const tr = e.target.closest("tr"); const f = (k) => tr.querySelector(`[data-f="${k}"]`);
       const s = registry.find((x) => x.id === id);
       await api(`/strategies/${encodeURIComponent(id)}`, { method: "PUT", json: { ...s, name: f("name").value, underlying: f("underlying").value,
-        margin: Number(f("margin").value), cost_per_active_day: Number(f("cost_per_active_day").value), active: f("active").checked } });
+        margin: Number(f("margin").value), cost_per_active_day: Number(f("cost_per_active_day").value), active: f("active").checked,
+        config_strategy_id: f("config_strategy_id").value } });
     }
     await loaders.data();
   } catch (err) { showError(err); }

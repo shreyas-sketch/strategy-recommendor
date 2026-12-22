@@ -18,6 +18,7 @@ import logging
 import time
 from datetime import timedelta
 
+from .suitability import redact_stats
 from fastapi import Depends, HTTPException, Request
 
 from . import auth
@@ -86,7 +87,8 @@ def register(app, *, settings, store, service, research, regime, current_user, a
 
     @app.get("/api/app/today")
     def app_today(v: dict = Depends(current_viewer)):
-        return shared_today()
+        out = shared_today()
+        return out if can_see_performance(v) else redact_stats(out)
 
     @app.get("/api/app/regime")
     def app_regime(symbol: str | None = None, v: dict = Depends(current_viewer)):
