@@ -1,0 +1,56 @@
+# Imported from Tradetron export "Reliance Intraday Cash".
+# Underlying mapped to RELIANCE from the strategy name (the export uses watch-list |VBLIST456|) — confirm.
+id: reliance_intraday_cash
+name: Reliance Intraday Cash
+category: breakout
+instruments:
+- equity
+horizons:
+- 1d
+- 1w
+description: 'Opening-range breakout on RELIANCE (cash, intraday): buys above the 09:30–09:44 high, shorts below the low;
+  size = 1000 / range; target 2 × range; closed by 15:10.'
+logic: "Style: Opening-range breakout (ORB) on a stock, cash segment, both directions.\nInstrument: the export trades the\
+  \ Tradetron watch-list |VBLIST456| (list id 8259), not a named symbol. The strategy name says Reliance, so it is mapped\
+  \ to RELIANCE (NSE) here — MISSING DATA: confirm the list holds only RELIANCE.\nOpening range: high and low of 09:30–09:44\
+  \ (description: 'Range time 9.30 : 9.45').\nPosition size: 1000 / (range high − range low) shares, i.e. about ₹1,000 risk\
+  \ if price travels the full range.\nTarget (description): LTP > entry price + 2 × (high − low).\nIntraday: everything is\
+  \ closed after 15:10 IST.\nCapital required (per Tradetron): ₹100,000.\nIssues in the exported logic (kept exactly as exported\
+  \ — confirm with the creator):\n  - Long exit (set 1) includes 'time after 09:44' joined with OR. Entries also need time\
+  \ after 09:44, so as written the long is exited on the next check right after entry.\n  - Short exit (set 2) joins its conditions\
+  \ with AND: price above the range high AND below entry − 2 × range at the same time, which cannot happen — so the short\
+  \ is closed only by the 15:10 exit. It has no working stop-loss or target.\n  - The quantity formula refers to 'NSE,INSTRUMENT'\
+  \ (a placeholder) while the JSON form refers to |VBLIST456|.\n\nSet 1:\n  Entry when the time is after 09:44 AND the live\
+  \ price (LTP) of |VBLIST456| is above ORB(|VBLIST456|, High, 09:30, 09:44) AND open All value on |VBLIST456| equals 0.\n\
+  \    -> BUY quantity = 1000 / (ORB high − ORB low) shares, cash intraday (MIS)\n  Exit when the time is after 09:44 OR the\
+  \ live price (LTP) of |VBLIST456| is below ORB(|VBLIST456|, Low, 09:30, 09:44) OR the live price (LTP) of |VBLIST456| is\
+  \ above (ORB(|VBLIST456|, High, 09:30, 09:44) - ORB(|VBLIST456|, Low, 09:30, 09:44)) * 2 + EntryPrice(|VBLIST456|) OR the\
+  \ live price (LTP) of |VBLIST456| is above EntryPrice(|VBLIST456|) * 1.20.\n\nSet 2:\n  Entry when the time is after 09:44\
+  \ AND the live price (LTP) of |VBLIST456| is below ORB(|VBLIST456|, Low, 09:30, 09:44) AND open All value on |VBLIST456|\
+  \ equals 0.\n    -> SELL (short) quantity = 1000 / (ORB high − ORB low) shares, cash intraday (MIS)\n  Exit when the time\
+  \ is after 09:44 AND the live price (LTP) of |VBLIST456| is above ORB(|VBLIST456|, High, 09:30, 09:44) AND the live price\
+  \ (LTP) of |VBLIST456| is below the entry price of traded leg 1 of set 2 - 2 * (ORB(|VBLIST456|, High, 09:30, 09:44) - ORB(|VBLIST456|,\
+  \ Low, 09:30, 09:44)).\n\nAll sets:\n  Exit everything when the time is after 15:10."
+ideal_conditions:
+  trend:
+  - up
+  - down
+  trend_strength:
+  - moderate
+  - strong
+  volatility:
+  - normal
+  - high
+  squeeze: any
+avoid_conditions:
+- Narrow, choppy sessions — false breakouts of the opening range
+- Gap days where the opening range is very wide (tiny position, far stop)
+risk_notes: Breakouts can fail and reverse; as exported the short side has no working stop-loss before 15:10.
+underlyings:
+- RELIANCE
+active_days: any
+source:
+  format: tt-strategy/v2
+  original_name: Reliance Intraday Cash
+  sha256: 363f6dfb5bd6983aee4171474afb30a8275d4794d59f134dc9e9d5ec3db16fdf
+  imported: '2026-12-22'

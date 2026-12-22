@@ -1,0 +1,42 @@
+# Imported from Tradetron export "Banknifty  Buy (Call only)".
+# Ideal conditions suggested from the strategy's structure (legs, sides, signals) — review them.
+id: banknifty_buy_call_only
+name: Banknifty  Buy (Call only)
+category: trend
+instruments:
+- options
+horizons:
+- 1d
+- 1w
+description: 'Option buying on NIFTY BANK, calls only (intraday): buys a call 2 strikes ITM while the 5-min close is above
+  Supertrend(10,3); exits when it closes below, on a ₹1.5K × multiplier loss, trailing stop, or 15:15.'
+logic: "Style: Directional option buying (trend following) on NIFTY BANK.\nIntraday: everything is closed by 15:15 IST.\n\
+  Indicators used: Supertrend.\nCapital required (per Tradetron): ₹50,000.\n\nSet 1:\n  Entry when close of NIFTY BANK (spot/index)\
+  \ 5m candles on the last completed candle is above Supertrend(10, 3) of NIFTY BANK (spot/index) 5m candles on the last completed\
+  \ candle AND the time is before 15:00.\n    -> BUY 1 lot NIFTY BANK CE ATM-2 strike (spot-based) = 2 strikes in the money\
+  \ (current month expiry, intraday (MIS))\n  Exit when close of NIFTY BANK (spot/index) 5m candles on the last completed\
+  \ candle is below Supertrend(10, 3) of NIFTY BANK (spot/index) 5m candles on the last completed candle.\n\nAll sets:\n \
+  \ Exit everything when the time is after 15:15 OR PNL() is below -1500 * Multiplier() OR Universal Exit TSL(tsl-points,\
+  \ 3000, 2250, 1, 1)."
+ideal_conditions:
+  trend:
+  - up
+  trend_strength:
+  - moderate
+  - strong
+  volatility:
+  - normal
+  - high
+  squeeze: any
+avoid_conditions:
+- Sideways, choppy sessions — repeated whipsaws and premium decay
+- Very low volatility — option premiums barely move
+risk_notes: Bought options lose value through time decay; whipsaws in a range cause a string of small losses.
+underlyings:
+- BANKNIFTY
+active_days: any
+source:
+  format: tt-strategy/v2
+  original_name: Banknifty  Buy (Call only)
+  sha256: d97288dc5cb3b7769fdf1b8637b50411cd6a2d5e7ec06e682d4d76c9236e5b84
+  imported: '2026-12-22'

@@ -6,8 +6,26 @@
   "e34998b0b29d56142eab266347c475b5e17fb5183a22ec72b00b6c178e16d001",
   "f3e6e13bce51b1e655bccf891d61df92bb4b567b838942ac54cfb058c597f084"
  ],
+ "banknifty_3_min_st_intraday_7_5k_day_sl.yaml": [
+  "f7e3be24fb7740a4e2edc2e77d4bd84174c73f54ded06589dacd479b8300ded7"
+ ],
  "banknifty_3_min_st_intraday_sl.yaml": [
   "008a8d47fa7f1f9a388c904b719f9a45ec3849588d4f0574e559cc67d41ce976"
+ ],
+ "banknifty_buy_call_only.yaml": [
+  "22a5f03667ba18f3eaa1051b5ef5b979fd8784a3d87be0e2dd6d8ccfba7d1c8e"
+ ],
+ "banknifty_buy_put_only.yaml": [
+  "7ddb48e03c685033a96de09cc15f783de3eaf6259d95ef9eb0a29014526a2f8a"
+ ],
+ "banknifty_st_5m_itm_sell_2_5k_trade_sl.yaml": [
+  "f4909cbded463f347390d5e624028b05ab654327da367cab2be4c7944110cf03"
+ ],
+ "banknifty_st_5m_itm_sell_7_5k_day_sl.yaml": [
+  "0530989dfbdea597e84c1ecba2e3648a034499cf3a841b9838d16cc431b1abd8"
+ ],
+ "banknifty_supertrend_5_min_opt_12k_tp.yaml": [
+  "d5508c2ae846f90da62e6d095a4b9842bcd55ea998d7579ca0480202b8ad5ab3"
  ],
  "banknifty_supertrend_intraday_5_min.yaml": [
   "1849d77ed59cbdf96a6a5f63f664c5fd553e6d3d9e5360afaf14433502de7ab9",
@@ -19,6 +37,12 @@
   "2eb71ff3f72522bebc7975b7ff500e81f28a6f4ea93fa0dbea6053446a8406e7",
   "46e243d8c7a54d341856c03ee3eecd9ee2876814ac8816c505993bee834e8ab0",
   "a54d391e8927e9d39dd83cdd2b074153d4e26b8f341b4f6e13bf865b5d92266e"
+ ],
+ "kc_trend_bnf_buying_opt_7_5k_sl.yaml": [
+  "26b319018380a239393a004803eac827d43efa8c94a41eb7b0579ff634c2c206"
+ ],
+ "kc_trend_bnf_selling_opt_tp_7_5k_sl.yaml": [
+  "ce5d1327a6f05933132f6d91f80d5e360a282028e8574d97864294e4df869738"
  ],
  "kc_trend_ride_nifty_50_option_buying.yaml": [
   "1bff5788ce2518f4c16776beb6f3735e5a394189fa38bc5a821300eb5dd9da88",
@@ -46,7 +70,19 @@
  "nifty_3_min_st_intraday.yaml": [
   "1b80dec944ab69fd543b8e52ad7ae77d18ed5f1c81652fc975dfe9d4b8afd267"
  ],
+ "nifty_3_min_st_intraday_7_5k_daily_sl.yaml": [
+  "35e6e9146d3fcc3ea481ebf11a2880bcebd443b1761dd4e72ef3ced38fe00152"
+ ],
+ "nifty_supertrend_5_min_opt_12k_tp.yaml": [
+  "6a4f5cc28d3ecd61b28d5a3774e79a584f0b77fc2187eab5bd9c12a17f37426d"
+ ],
  "nifty_supertrend_intraday_5_min_selling.yaml": [
   "9422cded08754d708dfcc10bd3b2ba3399d1731964832fd76f0490a647afc877"
+ ],
+ "reliance_intraday_cash.yaml": [
+  "29408c5f92a13dfe15cc11eeba2654f10c0501842a974c2b874d937e62eebf1d"
+ ],
+ "v2_kc_trend_bnf_selling_10k_tp_5k_sl.yaml": [
+  "71a63b401163c16d0dd5acb698bad40aae72c9e0eda814196b925f0c1d8d71e2"
  ]
 }

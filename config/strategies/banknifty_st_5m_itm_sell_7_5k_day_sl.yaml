@@ -1,0 +1,47 @@
+# Imported from Tradetron export "Banknifty Supertrend Intraday 5 min delay selling ITM 7.5k day SL".
+# Ideal conditions suggested from the strategy's structure (legs, sides, signals) — review them.
+id: banknifty_st_5m_itm_sell_7_5k_day_sl
+name: Banknifty Supertrend Intraday 5 min delay selling ITM 7.5k day SL
+category: trend
+instruments:
+- options
+horizons:
+- 1d
+- 1w
+description: 'Directional ITM option selling on NIFTY BANK (intraday): 5-min Supertrend(10,3) — sells a put 4 strikes ITM
+  above Supertrend and a call 4 strikes ITM below; exits on a flip, at 14:58 or on a ₹7.5K loss.'
+logic: "Style: Directional option selling on NIFTY BANK.\nIntraday: everything is closed by 14:58 IST.\nIndicators used: Supertrend.\n\
+  Capital required (per Tradetron): ₹225,000.\n\nSet 1:\n  Entry when close of NIFTY BANK (spot/index) 5m candles on the last\
+  \ completed candle is above Supertrend(10, 3) of NIFTY BANK (spot/index) 5m candles on the last completed candle AND the\
+  \ time is at or after 09:16 AND Sec(NSE) is at or above 10.\n    -> SELL 1 lot NIFTY BANK PE ATM+4 strike (spot-based) =\
+  \ 4 strikes in the money (current month expiry, intraday (MIS))\n  Exit when close of NIFTY BANK (spot/index) 5m candles\
+  \ on the last completed candle is below Supertrend(10, 3) of NIFTY BANK (spot/index) 5m candles on the last completed candle.\n\
+  \nSet 2:\n  Entry when close of NIFTY BANK (spot/index) 5m candles on the last completed candle is below Supertrend(10,\
+  \ 3) of NIFTY BANK (spot/index) 5m candles on the last completed candle AND the time is at or after 09:16 AND Sec(NSE) is\
+  \ at or above 10.\n    -> SELL 1 lot NIFTY BANK CE ATM-4 strike (spot-based) = 4 strikes in the money (current month expiry,\
+  \ intraday (MIS))\n  Exit when close of NIFTY BANK (spot/index) 5m candles on the last completed candle is above Supertrend(10,\
+  \ 3) of NIFTY BANK (spot/index) 5m candles on the last completed candle.\n\nAll sets:\n  Exit everything when the time is\
+  \ at or after 14:58 OR PNL() is below -7500."
+ideal_conditions:
+  trend:
+  - up
+  - down
+  trend_strength:
+  - moderate
+  - strong
+  volatility:
+  - normal
+  - high
+  squeeze: any
+avoid_conditions:
+- Sharp reversals against the position
+- Choppy days that flip the signal repeatedly
+risk_notes: 'Sells naked options in the trend direction: collects premium but a fast reversal causes large losses.'
+underlyings:
+- BANKNIFTY
+active_days: any
+source:
+  format: tt-strategy/v2
+  original_name: Banknifty Supertrend Intraday 5 min delay selling ITM 7.5k day SL
+  sha256: b38b8d10e1cdc4532053db006630c569604a17df1702f9369ea510234c1b6eb2
+  imported: '2026-12-22'

@@ -1,0 +1,50 @@
+# Imported from Tradetron export "BankNifty 3 min st intraday 7.5k day SL".
+# Ideal conditions suggested from the strategy's structure (legs, sides, signals) — review them.
+id: banknifty_3_min_st_intraday_7_5k_day_sl
+name: BankNifty 3 min st intraday 7.5k day SL
+category: trend
+instruments:
+- options
+horizons:
+- 1d
+- 1w
+description: 'Directional ITM option selling on NIFTY BANK (intraday): 3-min Supertrend(10,3) — sells a ~200-point ITM put
+  when price is above Supertrend and an ITM call when below; exits on a Supertrend flip.'
+logic: "Style: Directional option selling on NIFTY BANK.\nUniversal exit as written: time is at or after 14:58 AND strategy\
+  \ P&L is below −₹7,500 (both must be true). So there is no plain time exit and the ₹7.5K stop only acts after 14:58; positions\
+  \ are MIS, so the broker's intraday square-off closes anything still open. Logic kept exactly as exported — confirm this\
+  \ is intended.\nIndicators used: Supertrend.\nCapital required (per Tradetron): ₹225,000.\n\nSet 1:\n  Entry when close\
+  \ of NIFTY BANK (spot/index) 3m candles on the last completed candle is above Supertrend(10, 3) of NIFTY BANK (spot/index)\
+  \ 3m candles on the last completed candle AND the time is after 09:16 AND Sec(NSE) is at or above 10.\n    -> SELL 1 lot\
+  \ NIFTY BANK PE, strike = NIFTY BANK spot rounded to the nearest 100 + 200 (about 200 points in the money) (current month\
+  \ expiry, intraday (MIS))\n  Exit when close of NIFTY BANK (spot/index) 3m candles on the last completed candle is below\
+  \ Supertrend(10, 3) of NIFTY BANK (spot/index) 3m candles on the last completed candle.\n\nSet 2:\n  Entry when close of\
+  \ NIFTY BANK (spot/index) 3m candles on the last completed candle is below Supertrend(10, 3) of NIFTY BANK (spot/index)\
+  \ 3m candles on the last completed candle AND the time is after 09:16 AND Sec(NSE) is at or above 10.\n    -> SELL 1 lot\
+  \ NIFTY BANK CE, strike = NIFTY BANK spot rounded to the nearest 100 - 200 (about 200 points in the money) (current month\
+  \ expiry, intraday (MIS))\n  Exit when close of NIFTY BANK (spot/index) 3m candles on the last completed candle is above\
+  \ Supertrend(10, 3) of NIFTY BANK (spot/index) 3m candles on the last completed candle.\n\nAll sets:\n  Exit everything\
+  \ when the time is at or after 14:58 AND PNL() is below -7500."
+ideal_conditions:
+  trend:
+  - up
+  - down
+  trend_strength:
+  - moderate
+  - strong
+  volatility:
+  - normal
+  - high
+  squeeze: any
+avoid_conditions:
+- Sharp reversals against the position
+- Choppy days that flip the signal repeatedly
+risk_notes: 'Sells naked options in the trend direction: collects premium but a fast reversal causes large losses.'
+underlyings:
+- BANKNIFTY
+active_days: any
+source:
+  format: tt-strategy/v2
+  original_name: BankNifty 3 min st intraday 7.5k day SL
+  sha256: 06c334a1f2df4b2be89d93ffbbce8d8a0a5eede717b3b9bc570f36a74bc1fafe
+  imported: '2026-12-22'
