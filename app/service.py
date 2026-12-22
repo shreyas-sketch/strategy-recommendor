@@ -20,7 +20,7 @@ log = logging.getLogger(__name__)
 
 
 # Bump when the recommendation payload shape changes so stale cached results are not served.
-RESULT_SCHEMA = "v3"   # v3: suitability scores and multiple recommendations
+RESULT_SCHEMA = "v4"   # v4: individual graded suitability scores
 
 
 class BudgetExceeded(RuntimeError):
@@ -86,14 +86,6 @@ class RecommendationService:
         self.clock = clock
         self.calendar = calendar          # ExpiryCalendar (Groww); None disables expiry awareness
         self._snapshots = TTLCache()
-        self.performance: suitability.PerformanceSource | None = None   # real strategy P&L, when wired
-
-    # ---- real strategy performance (imported Tradetron P&L) ---------------------
-    def performance_fingerprint(self) -> str:
-        return self.performance.fingerprint() if self.performance else "none"
-
-    def strategy_performance(self) -> dict:
-        return self.performance.by_strategy() if self.performance else {}
 
     # ---- which engine/model runs this request ----------------------------
     def resolve_engine(self) -> dict:
@@ -173,7 +165,6 @@ class RecommendationService:
 
         cache_key = "|".join([RESULT_SCHEMA, instrument["key"], horizon, engine["engine"], engine["model"] or "-",
                               admin.effort, self.settings.catalog_hash(), target.isoformat(),
-                              self.performance_fingerprint(),
                               ",".join(sorted(e["strategy_id"] for e in schedule_excluded))])
         max_age = 60 * admin.cache_minutes.get(horizon, 0)
         now = self.clock()
@@ -202,7 +193,8 @@ class RecommendationService:
                    "top_strategy_id": NO_TRADE, "rankings": [], "deciding_factors": [], "reassess_if": [],
                    "why_top_over_others": "None of the strategies for this instrument trade today.",
                    "excluded": schedule_excluded}
-            rec["suitability"] = suitability.build(rec, [], all_for_horizon, {}, {}, engine="rules")
+            rec["suitability"] = suitability.build({**rec, "excluded": schedule_excluded}, [
+                s for s in all_for_horizon if s.id in {x["strategy_id"] for x in schedule_excluded}], {}, engine="rules")
             return {"recommendation": rec, "snapshot": snapshot, "rule_scores": [], "strategies": cards,
                     "meta": {"instrument": instrument["key"], "instrument_label": instrument["label"],
                              "trading_day": target.isoformat(), "horizon": horizon, "data_provider": provider, "engine": "rules", "model": None,
@@ -234,8 +226,9 @@ class RecommendationService:
         if recommendation is None:
             recommendation = rules_recommendation(snapshot, scores, strategies)
         recommendation["excluded"] = schedule_excluded
+        considered = strategies + [s for s in all_for_horizon if s.id in {x["strategy_id"] for x in schedule_excluded}]
         suitability.apply(recommendation, suitability.build(
-            recommendation, scores, strategies, {instrument["key"]: snapshot["regime"]}, self.strategy_performance(),
+            recommendation, considered, {instrument["key"]: {"regime": snapshot["regime"], "primary": snapshot["primary"]}},
             engine=meta["engine"], labels={instrument["key"]: instrument["label"]}))
 
         payload = {"recommendation": recommendation, "snapshot": snapshot, "rule_scores": scores,

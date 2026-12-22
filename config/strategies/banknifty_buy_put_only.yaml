@@ -1,0 +1,42 @@
+# Imported from Tradetron export "Banknifty Buy (Put only)".
+# Ideal conditions suggested from the strategy's structure (legs, sides, signals) — review them.
+id: banknifty_buy_put_only
+name: Banknifty Buy (Put only)
+category: trend
+instruments:
+- options
+horizons:
+- 1d
+- 1w
+description: 'Option buying on NIFTY BANK, puts only (intraday): buys a put 3 strikes ITM while the 5-min close is below Supertrend(10,3);
+  exits when it closes above, on a ₹1.5K × multiplier loss, trailing stop, or 15:15.'
+logic: "Style: Directional option buying (trend following) on NIFTY BANK.\nIntraday: everything is closed by 15:15 IST.\n\
+  Indicators used: Supertrend.\nCapital required (per Tradetron): ₹50,000.\n\nSet 1:\n  Entry when close of NIFTY BANK (spot/index)\
+  \ 5m candles on the last completed candle is below Supertrend(10, 3) of NIFTY BANK (spot/index) 5m candles on the last completed\
+  \ candle AND the time is before 15:00.\n    -> BUY 1 lot NIFTY BANK PE ATM+3 strike (spot-based) = 3 strikes in the money\
+  \ (current month expiry, intraday (MIS))\n  Exit when close of NIFTY BANK (spot/index) 5m candles on the last completed\
+  \ candle is above Supertrend(10, 3) of NIFTY BANK (spot/index) 5m candles on the last completed candle.\n\nAll sets:\n \
+  \ Exit everything when the time is after 15:15 OR PNL() is below -1500 * Multiplier() OR Universal Exit TSL(tsl-points,\
+  \ 3000, 2250, 1, 1)."
+ideal_conditions:
+  trend:
+  - down
+  trend_strength:
+  - moderate
+  - strong
+  volatility:
+  - normal
+  - high
+  squeeze: any
+avoid_conditions:
+- Sideways, choppy sessions — repeated whipsaws and premium decay
+- Very low volatility — option premiums barely move
+risk_notes: Bought options lose value through time decay; whipsaws in a range cause a string of small losses.
+underlyings:
+- BANKNIFTY
+active_days: any
+source:
+  format: tt-strategy/v2
+  original_name: Banknifty Buy (Put only)
+  sha256: 03c923a394fc720a041f8953667b81346e700bba78c52f8ce5fb892222a0e73f
+  imported: '2026-12-22'

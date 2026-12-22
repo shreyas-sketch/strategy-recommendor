@@ -1,0 +1,49 @@
+# Imported from Tradetron export "V2 KC Trend ride Nifty Bank option selling intra 10ktp 5ksl".
+# Ideal conditions suggested from the strategy's structure (legs, sides, signals) — review them.
+id: v2_kc_trend_bnf_selling_10k_tp_5k_sl
+name: V2 KC Trend ride Nifty Bank option selling intra 10ktp 5ksl
+category: trend
+instruments:
+- options
+horizons:
+- 1d
+- 1w
+description: V2 KC Trend ride on NIFTY BANK (intraday), option selling 2 strikes ITM on runtime signals key1 (sell put) and
+  key6 (sell call); exits at +₹10K / −₹5K or 14:58.
+logic: "Style: Directional option selling on NIFTY BANK.\nIntraday: everything is closed by 14:58 IST.\nCapital required (per\
+  \ Tradetron): ₹100,000.\nSignals come from runtime variables BANKNIFTY_key1, BANKNIFTY_key6 that are set by an external\
+  \ process (logic not included in the export).\n\nMISSING DATA: what sets runtime key 'BANKNIFTY_key6' is not in the export\
+  \ or in any existing strategy. Assumed to be the KC Trend down signal by analogy with key2 — confirm with the strategy creator.\n\
+  BANKNIFTY_key1 is the documented KC Trend up signal (see the KC Trend ride Nifty Bank strategies).\n\nSet 1:\n  Entry when\
+  \ runtime variable 'BANKNIFTY_key1' (set outside this strategy) equals 1.\n    -> SELL 1 lot NIFTY BANK PE ATM+2 strike\
+  \ (spot-based) = 2 strikes in the money (current month expiry, intraday (MIS))\n  Exit when runtime variable 'BANKNIFTY_key1'\
+  \ (set outside this strategy) equals 2 OR runtime variable 'BANKNIFTY_key6' (set outside this strategy) equals 1.\n\nSet\
+  \ 2:\n  Entry when runtime variable 'BANKNIFTY_key6' (set outside this strategy) equals 1.\n    -> SELL 1 lot NIFTY BANK\
+  \ CE ATM-2 strike (spot-based) = 2 strikes in the money (current month expiry, intraday (MIS))\n  Exit when runtime variable\
+  \ 'BANKNIFTY_key6' (set outside this strategy) equals 2 OR runtime variable 'BANKNIFTY_key1' (set outside this strategy)\
+  \ equals 1.\n\nAll sets:\n  Exit everything when the time is at or after 14:58 OR PNL() is below -5000 OR PNL() is above\
+  \ 10000."
+ideal_conditions:
+  trend:
+  - up
+  - down
+  trend_strength:
+  - moderate
+  - strong
+  volatility:
+  - low
+  - normal
+  squeeze: any
+avoid_conditions:
+- Sharp reversals or gap moves against the position — the Renko exit waits for a full flip
+- Volatility expanding or event days (RBI policy, budget, results) — ATM premium can spike
+- Choppy ranges a few bricks wide — the Renko Supertrend flips back and forth
+risk_notes: 'Sells naked options in the trend direction: collects premium but a fast reversal causes large losses.'
+underlyings:
+- BANKNIFTY
+active_days: any
+source:
+  format: tt-strategy/v2
+  original_name: V2 KC Trend ride Nifty Bank option selling intra 10ktp 5ksl
+  sha256: 2a8fb292616d5e4e4ea36a2ef5782afa29b2771c21c484ba24bf7a75c309e102
+  imported: '2026-12-22'

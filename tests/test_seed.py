@@ -13,7 +13,13 @@ SHIPPED = {"bnf_15_min_super_trend_intraday_instant", "atm_roll_aggressive_diver
            "kc_trend_ride_nifty_bank_option_selling", "banknifty_supertrend_intraday_5_min",
            "kc_trend_ride_nifty_50_option_buying", "kc_trend_ride_nifty_50_option_selling",
            "nifty_supertrend_intraday_5_min_selling", "nifty_3_min_st_intraday",
-           "kc_trend_ride_nifty_bank_option_buying", "banknifty_3_min_st_intraday_sl"}
+           "kc_trend_ride_nifty_bank_option_buying", "banknifty_3_min_st_intraday_sl",
+           # added 2026-12-22 from the second batch of Tradetron exports
+           "banknifty_3_min_st_intraday_7_5k_day_sl", "banknifty_st_5m_itm_sell_7_5k_day_sl",
+           "banknifty_st_5m_itm_sell_2_5k_trade_sl", "banknifty_supertrend_5_min_opt_12k_tp",
+           "nifty_supertrend_5_min_opt_12k_tp", "nifty_3_min_st_intraday_7_5k_daily_sl",
+           "banknifty_buy_call_only", "banknifty_buy_put_only", "kc_trend_bnf_selling_opt_tp_7_5k_sl",
+           "kc_trend_bnf_buying_opt_7_5k_sl", "v2_kc_trend_bnf_selling_10k_tp_5k_sl", "reliance_intraday_cash"}
 
 
 def cfg(tmp_path):

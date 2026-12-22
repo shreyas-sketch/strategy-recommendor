@@ -1,0 +1,57 @@
+# Imported from Tradetron export "Banknifty Supertrend Intraday 5 min delay selling ITM 2.5K Per trade SL".
+# Ideal conditions suggested from the strategy's structure (legs, sides, signals) — review them.
+id: banknifty_st_5m_itm_sell_2_5k_trade_sl
+name: Banknifty Supertrend Intraday 5 min delay selling ITM 2.5K Per trade SL
+category: trend
+instruments:
+- options
+horizons:
+- 1d
+- 1w
+description: 'Directional ITM option selling on NIFTY BANK (intraday): 5-min Supertrend(10,3) crossover — sells a put 2 strikes
+  ITM on a bullish cross and a call 2 strikes ITM on a bearish cross, with an 83-point premium stop-loss.'
+logic: "Style: Directional option selling on NIFTY BANK.\nIntraday: everything is closed by 15:15 IST.\nIndicators used: Supertrend.\n\
+  Capital required (per Tradetron): ₹225,000.\nStop-loss: a short option is closed when its premium rises 83 points above\
+  \ the entry price (per unit; × lot size per lot).\nTradetron tags: EarnTheta, ShortVol, Directional, Positional.\n\nSet\
+  \ 1:\n  Entry when (close of NIFTY BANK (spot/index) 5m candles on the last completed candle is above Supertrend(10, 3)\
+  \ of NIFTY BANK (spot/index) 5m candles on the last completed candle AND the time equals 09:20 AND Sec(NSE) is at or above\
+  \ 10) OR (the time is at or after 09:25 AND close of NIFTY BANK (spot/index) 5m candles on the last completed candle is\
+  \ above Supertrend(10, 3) of NIFTY BANK (spot/index) 5m candles on the last completed candle AND close of NIFTY BANK (spot/index)\
+  \ 5m candles on the candle before that is below Supertrend(10, 3) of NIFTY BANK (spot/index) 5m candles on the candle before\
+  \ that AND Sec(NSE) is at or above 10).\n    -> SELL 1 lot NIFTY BANK PE ATM+2 strike (spot-based) = 2 strikes in the money\
+  \ (current month expiry, intraday (MIS))\n  Exit when the live price (LTP) of the traded leg 1 of set 1 is above the entry\
+  \ price of traded leg 1 of set 1 + 83 OR (close of NIFTY BANK (spot/index) 5m candles on the last completed candle is below\
+  \ Supertrend(10, 3) of NIFTY BANK (spot/index) 5m candles on the last completed candle AND the time is at or after 09:20).\n\
+  \nSet 2:\n  Entry when (close of NIFTY BANK (spot/index) 5m candles on the last completed candle is below Supertrend(10,\
+  \ 3) of NIFTY BANK (spot/index) 5m candles on the last completed candle AND the time equals 09:20 AND Sec(NSE) is at or\
+  \ above 10) OR (the time is at or after 09:25 AND close of NIFTY BANK (spot/index) 5m candles on the last completed candle\
+  \ is below Supertrend(10, 3) of NIFTY BANK (spot/index) 5m candles on the last completed candle AND close of NIFTY BANK\
+  \ (spot/index) 5m candles on the candle before that is above Supertrend(10, 3) of NIFTY BANK (spot/index) 5m candles on\
+  \ the candle before that AND Sec(NSE) is at or above 10).\n    -> SELL 1 lot NIFTY BANK CE ATM-2 strike (spot-based) = 2\
+  \ strikes in the money (current month expiry, intraday (MIS))\n  Exit when the live price (LTP) of the traded leg 1 of set\
+  \ 2 is above the entry price of traded leg 1 of set 2 + 83 OR (close of NIFTY BANK (spot/index) 5m candles on the last completed\
+  \ candle is above Supertrend(10, 3) of NIFTY BANK (spot/index) 5m candles on the last completed candle AND the time is at\
+  \ or after 09:20).\n\nAll sets:\n  Exit everything when the time is at or after 15:15."
+ideal_conditions:
+  trend:
+  - up
+  - down
+  trend_strength:
+  - moderate
+  - strong
+  volatility:
+  - normal
+  - high
+  squeeze: any
+avoid_conditions:
+- Sharp reversals against the position
+- Choppy days that flip the signal repeatedly
+risk_notes: 'Sells naked options in the trend direction: collects premium but a fast reversal causes large losses.'
+underlyings:
+- BANKNIFTY
+active_days: any
+source:
+  format: tt-strategy/v2
+  original_name: Banknifty Supertrend Intraday 5 min delay selling ITM 2.5K Per trade SL
+  sha256: e27761eaa799edb289fd27c66ea42982f97f8b2b702844778617ad90cf8d0714
+  imported: '2026-12-22'
